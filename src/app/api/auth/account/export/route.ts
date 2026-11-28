@@ -3,6 +3,7 @@ import { listExportEntries } from "@/app/lib/models/EntryModel";
 import { getUserById } from "@/app/lib/models/UserModel";
 import { formatEntryDateKey } from "@/lib/dates";
 import { renderJournalText } from "@/lib/journal-export";
+import { trackProduct } from "@/lib/telemetry";
 import { withAuthAndDB } from "@/lib/with-auth-and-db";
 
 export const GET = withAuthAndDB(async (session: Session) => {
@@ -19,6 +20,9 @@ export const GET = withAuthAndDB(async (session: Session) => {
     exportedOn: formatEntryDateKey(new Date()),
     entries,
   });
+  await trackProduct(userId, [
+    { name: "journal_exported", properties: { days: entries.length } },
+  ]);
 
   return new Response(text, {
     status: 200,

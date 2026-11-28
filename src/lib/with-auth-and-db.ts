@@ -1,6 +1,7 @@
 import type { Session } from "next-auth";
 import { connectDB } from "@/app/lib/mongodb";
 import { requireSession } from "@/lib/require-session";
+import { captureError } from "@/lib/sentry";
 
 export type HandlerWithRequest = (
   session: Session,
@@ -85,6 +86,7 @@ export function withAuthAndDB(
       }
     } catch (error) {
       console.error("API route error:", error);
+      captureError(error);
       return Response.json({ message: "Internal server error" }, { status: 500 });
     }
   };

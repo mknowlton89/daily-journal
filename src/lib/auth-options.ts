@@ -12,6 +12,7 @@ import {
   readAccountTheme,
   readPassword,
 } from "./auth-input";
+import { trackProduct } from "./telemetry";
 
 type GoogleProfile = Profile & { email_verified?: boolean };
 
@@ -78,10 +79,13 @@ export const authOptions: NextAuthOptions = {
       const decision = googleSignInDecision(existingUser);
       if (decision === "deny") return false;
       if (decision === "create") {
-        await createUser({
+        const created = await createUser({
           name: normalizeName(googleProfile?.name) ?? "",
           email,
         });
+        await trackProduct(created.id, [
+          { name: "signup", properties: { method: "google" } },
+        ]);
       }
       return true;
     },

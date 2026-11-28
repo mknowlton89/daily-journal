@@ -6,6 +6,7 @@ import {
   deletePrompt,
   emptyLibrary,
   listPrompts,
+  promptLibraryChanges,
   blockPickerRows,
   pickerEndIndex,
   pickerHomeIndex,
@@ -164,5 +165,28 @@ describe("empty entry placeholder", () => {
 
   it("hides the hint on headings and other blocks", () => {
     expect(promptPlaceholder({ nodeName: "heading", entryIsEmpty: true })).toBe("");
+  });
+});
+
+describe("promptLibraryChanges", () => {
+  it("counts creates, stars, and deletes without the prompt text", () => {
+    const before = emptyLibrary();
+    const created = addSavedPrompt(before, "private thought", { id: "p1" });
+    expect(promptLibraryChanges(before, created)).toEqual(["prompt_created"]);
+
+    const starred = toggleFavorite(created, "p1");
+    expect(promptLibraryChanges(created, starred)).toEqual(["prompt_starred"]);
+
+    const removed = deletePrompt(starred, "p1").library;
+    expect(promptLibraryChanges(starred, removed)).toEqual(["prompt_deleted"]);
+    expect(JSON.stringify(promptLibraryChanges(before, created))).not.toContain(
+      "private thought"
+    );
+  });
+
+  it("counts hiding a starter as a deletion", () => {
+    const before = emptyLibrary();
+    const hidden = deletePrompt(before, "starter-1").library;
+    expect(promptLibraryChanges(before, hidden)).toEqual(["prompt_deleted"]);
   });
 });

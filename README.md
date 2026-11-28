@@ -16,6 +16,21 @@ bun dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
+## Telemetry
+
+Error reports and product events are off unless the environment variables below are set. A self-hosted copy sends nothing until someone adds them.
+
+| Variable | Purpose |
+| --- | --- |
+| `SENTRY_DSN` | Server error reports |
+| `NEXT_PUBLIC_SENTRY_DSN` | Browser error reports. Use the same DSN. |
+| `GROWTHBOOK_CLIENT_KEY` | Product events for the managed warehouse |
+| `GROWTHBOOK_INGEST_HOST` | Warehouse ingest host. Defaults to `https://us-east-1.gb-ingest.com`. Use `https://eu-west-1.gb-ingest.com` if the warehouse region is EU. |
+
+`GROWTHBOOK_API_HOST` (`https://cdn.growthbook.io`) is the feature-flag CDN. Product events go to the ingest host, not the CDN.
+
+Events are `signup`, `entry_created` (the first time a day gets text, not every autosave), `entry_deleted`, `journal_exported`, `account_deleted`, `prompt_created`, `prompt_deleted`, `prompt_starred`, `prompt_unstarred`, and `page_view`. They include the internal user id and a page type such as `home` or `day`. They do not include names, email addresses, entry text, prompt text, or the calendar date.
+
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
