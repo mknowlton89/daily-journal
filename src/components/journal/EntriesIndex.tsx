@@ -13,6 +13,7 @@ import {
 import { buildPreview, extractPlainText, highlightParts, type RichTextNode } from "@/lib/entry-text";
 import { useApi } from "@/lib/hooks/useApi";
 import AccountMenu from "./AccountMenu";
+import { holdScrollPosition } from "./hold-scroll";
 import { useClientToday } from "./use-client-today";
 import {
   journalColumnClass,
@@ -61,7 +62,10 @@ export default function EntriesIndex() {
 
   return (
     <div className={journalShellClass}>
-      <header className="sticky top-0 z-20 bg-[#f6f4f0] dark:bg-[#0e0e0c]">
+      <header
+        className="sticky top-0 z-20 bg-[#f6f4f0] dark:bg-[#0e0e0c]"
+        onPointerDown={holdScrollPosition}
+      >
         <div className={`${journalColumnClass} flex items-center justify-between py-3`}>
           <Link
             href="/"
