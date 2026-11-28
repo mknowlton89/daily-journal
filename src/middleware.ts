@@ -13,6 +13,7 @@ const PUBLIC_AUTH_PREFIXES = [
   "/api/auth/error",
   "/api/auth/_log",
   "/api/auth/signup",
+  "/api/telemetry/page",
 ];
 
 function isPublicAuthPath(pathname: string) {

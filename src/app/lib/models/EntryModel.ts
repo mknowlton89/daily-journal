@@ -269,6 +269,14 @@ export function deleteEntry(id: string, userId: string) {
   return Entry.deleteOne({ id, userId });
 }
 
+export function dayHasText(userId: string, entryDate: string) {
+  return Entry.exists({ userId, entryDate, hasText: true }).then(Boolean);
+}
+
+export function storedEntryHasText(id: string, userId: string) {
+  return Entry.exists({ id, userId, hasText: true }).then(Boolean);
+}
+
 export function deleteEntriesForUser(userId: string) {
   return Entry.deleteMany({ userId });
 }

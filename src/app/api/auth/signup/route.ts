@@ -3,6 +3,8 @@ import { NextResponse } from "next/server";
 import { connectDB } from "@/app/lib/mongodb";
 import { createUser, getUserByEmail } from "@/app/lib/models/UserModel";
 import { normalizeEmail, normalizeName, validateNewPassword } from "@/lib/auth-input";
+import { captureError } from "@/lib/sentry";
+import { trackProduct } from "@/lib/telemetry";
 
 const ACCOUNT_ERROR = "Could not create an account with those details.";
 
@@ -44,7 +46,8 @@ export async function POST(request: Request) {
     if (await getUserByEmail(email)) {
       return NextResponse.json({ message: ACCOUNT_ERROR }, { status: 400 });
     }
-    await createUser({ name, email, password: hashedPassword });
+    const user = await createUser({ name, email, password: hashedPassword });
+    await trackProduct(user.id, [{ name: "signup", properties: { method: "password" } }]);
     return NextResponse.json(
       { message: "User created successfully" },
       { status: 201 }
@@ -54,6 +57,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ message: ACCOUNT_ERROR }, { status: 400 });
     }
     console.error("Error creating user:", error);
+    captureError(error);
     return NextResponse.json(
       { message: "Failed to create user" },
       { status: 500 }

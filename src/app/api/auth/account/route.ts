@@ -12,6 +12,7 @@ import {
   normalizeName,
   readAccountTheme,
 } from "@/lib/auth-input";
+import { trackProduct } from "@/lib/telemetry";
 import { withAuthAndDB } from "@/lib/with-auth-and-db";
 
 function accountResponse(user: { name?: string | null; email?: string | null; theme?: unknown }) {
@@ -89,5 +90,6 @@ export const DELETE = withAuthAndDB(async (session: Session, request: Request) =
   await deleteEntriesForUser(userId);
   await deletePromptLibrary(userId);
   await deleteUserById(userId);
+  await trackProduct(userId, [{ name: "account_deleted" }]);
   return Response.json({ ok: true });
 });

@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { SessionProvider } from "next-auth/react";
 import AccountTheme from "@/components/journal/AccountTheme";
+import PageView from "@/components/journal/PageView";
 import { noteJournalPath } from "@/components/journal/journal-back";
 import { Provider as ThemeProvider } from "@/components/providers/ThemeProvider";
 import ProtectedPage from "@/components/ui/ProtectedPage";
@@ -25,6 +26,7 @@ export default function AppProviders({
     <ThemeProvider>
       <SessionProvider>
         <JournalPathHistory />
+        <PageView />
         <AccountTheme />
         <ProtectedPage>{children}</ProtectedPage>
       </SessionProvider>

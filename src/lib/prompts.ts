@@ -76,6 +76,52 @@ export function emptyLibrary(): PromptLibrary {
   return { hiddenStarterIds: [], favoriteStarterIds: [], saved: [] };
 }
 
+export type PromptLibraryEvent =
+  | "prompt_created"
+  | "prompt_deleted"
+  | "prompt_starred"
+  | "prompt_unstarred";
+
+/** Counts library changes without including prompt text. */
+export function promptLibraryChanges(
+  before: PromptLibrary,
+  after: PromptLibrary
+): PromptLibraryEvent[] {
+  const events: PromptLibraryEvent[] = [];
+  const beforeSaved = new Map(before.saved.map((prompt) => [prompt.id, prompt]));
+  const afterSaved = new Map(after.saved.map((prompt) => [prompt.id, prompt]));
+
+  for (const [id, prompt] of afterSaved) {
+    const previous = beforeSaved.get(id);
+    if (!previous) {
+      events.push("prompt_created");
+      if (prompt.favorite) events.push("prompt_starred");
+      continue;
+    }
+    if (!previous.favorite && prompt.favorite) events.push("prompt_starred");
+    if (previous.favorite && !prompt.favorite) events.push("prompt_unstarred");
+  }
+  for (const id of beforeSaved.keys()) {
+    if (!afterSaved.has(id)) events.push("prompt_deleted");
+  }
+
+  const beforeHidden = new Set(before.hiddenStarterIds);
+  for (const id of after.hiddenStarterIds) {
+    if (!beforeHidden.has(id)) events.push("prompt_deleted");
+  }
+
+  const beforeFavorites = new Set(before.favoriteStarterIds);
+  const afterFavorites = new Set(after.favoriteStarterIds);
+  for (const id of afterFavorites) {
+    if (!beforeFavorites.has(id)) events.push("prompt_starred");
+  }
+  for (const id of beforeFavorites) {
+    if (!afterFavorites.has(id)) events.push("prompt_unstarred");
+  }
+
+  return events;
+}
+
 export function normalizeLibrary(value: unknown): PromptLibrary {
   const record = value && typeof value === "object" ? (value as PromptLibrary) : null;
   const hidden = Array.isArray(record?.hiddenStarterIds)

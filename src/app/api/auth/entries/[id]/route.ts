@@ -2,9 +2,12 @@ import type { Session } from "next-auth";
 import {
   deleteEntry,
   getEntryById,
+  storedEntryHasText,
   updateEntry,
 } from "@/app/lib/models/EntryModel";
 import { sanitizeEntryDocument } from "@/lib/entry-document";
+import { extractPlainText } from "@/lib/entry-text";
+import { trackProduct } from "@/lib/telemetry";
 import { withAuthAndDB } from "@/lib/with-auth-and-db";
 
 export const GET = withAuthAndDB(
@@ -48,9 +51,13 @@ export const PUT = withAuthAndDB(
         { status: 400 }
       );
     }
+    const hadText = await storedEntryHasText(id, userId);
     const entry = await updateEntry(id, userId, content);
     if (!entry) {
       return Response.json({ error: "Entry not found" }, { status: 404 });
+    }
+    if (!hadText && extractPlainText(content).trim()) {
+      await trackProduct(userId, [{ name: "entry_created" }]);
     }
     return Response.json(entry, { status: 200 });
   }
@@ -67,7 +74,10 @@ export const DELETE = withAuthAndDB(
     if (!userId) {
       return Response.json({ error: "Unauthorized" }, { status: 401 });
     }
-    await deleteEntry(id, userId);
+    const deleted = await deleteEntry(id, userId);
+    if (deleted.deletedCount > 0) {
+      await trackProduct(userId, [{ name: "entry_deleted" }]);
+    }
     return Response.json({ status: 204 });
   }
 );
