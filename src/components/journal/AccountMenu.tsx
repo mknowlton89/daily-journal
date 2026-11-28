@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import { signOut, useSession } from "next-auth/react";
 import { useTheme } from "next-themes";
 import { useRouter } from "next/navigation";
@@ -34,11 +35,13 @@ export default function AccountMenu({ onDelete }: { onDelete?: () => void }) {
   const name = data?.user?.name;
   const email = data?.user?.email;
   const initials = accountInitials(name, email);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   return (
-    <DropdownMenu>
+    <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
         <button
+          ref={triggerRef}
           type="button"
           aria-label={name || email ? `Account menu for ${name || email}` : "Account menu"}
           className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[#d4b483]"
@@ -53,7 +56,13 @@ export default function AccountMenu({ onDelete }: { onDelete?: () => void }) {
           </Avatar>
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
+      <DropdownMenuContent
+        align="end"
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          triggerRef.current?.focus({ preventScroll: true });
+        }}
+      >
         {onDelete && (
           <DropdownMenuItem variant="destructive" onClick={onDelete}>
             Delete entry
