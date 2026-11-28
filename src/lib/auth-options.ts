@@ -9,16 +9,28 @@ import {
   googleSignInDecision,
   normalizeEmail,
   normalizeName,
+  readAccountTheme,
   readPassword,
 } from "./auth-input";
 
 type GoogleProfile = Profile & { email_verified?: boolean };
 
-function accountUser(user: { id: string; email: string; name?: string | null }) {
+function accountUser(user: {
+  id: string;
+  email: string;
+  name?: string | null;
+  theme?: unknown;
+}): {
+  id: string;
+  email: string;
+  name: string | null;
+  theme: "light" | "dark" | "system" | null;
+} {
   return {
     id: user.id,
     email: user.email,
     name: user.name ?? null,
+    theme: readAccountTheme(user.theme),
   };
 }
 
@@ -74,7 +86,14 @@ export const authOptions: NextAuthOptions = {
       return true;
     },
 
-    async jwt({ token, user, account }) {
+    async jwt({ token, user, account, trigger, session }) {
+      if (trigger === "update") {
+        const next = session as { name?: unknown; theme?: unknown } | undefined;
+        if (typeof next?.name === "string") token.name = next.name;
+        const theme = readAccountTheme(next?.theme);
+        if (theme) token.theme = theme;
+        return token;
+      }
       if (account?.provider === "google" && token.email) {
         await connectDB();
         const existingUser = await getUserByEmail(token.email);
@@ -82,6 +101,8 @@ export const authOptions: NextAuthOptions = {
           token.userId = existingUser.id;
           token.name = existingUser.name;
           token.email = existingUser.email;
+          const theme = readAccountTheme(existingUser.theme);
+          if (theme) token.theme = theme;
         }
         return token;
       }
@@ -90,6 +111,7 @@ export const authOptions: NextAuthOptions = {
         token.email = user.email;
         token.name = user.name;
         token.userId = user.id;
+        if (user.theme) token.theme = user.theme;
       }
       return token;
     },
@@ -100,6 +122,7 @@ export const authOptions: NextAuthOptions = {
           name: token.name as string | undefined,
           image: token.picture as string | undefined,
           userId: token.userId as string | undefined,
+          theme: readAccountTheme(token.theme) ?? undefined,
         };
       }
       return session;

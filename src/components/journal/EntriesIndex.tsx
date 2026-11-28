@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { EntrySummary, StoredEntry } from "@/app/lib/types/Entry/entries";
 import {
   formatMonthHeading,
@@ -13,11 +13,13 @@ import {
 import { buildPreview, extractPlainText, highlightParts, type RichTextNode } from "@/lib/entry-text";
 import { useApi } from "@/lib/hooks/useApi";
 import AccountMenu from "./AccountMenu";
+import JournalBack from "./JournalBack";
 import { holdScrollPosition } from "./hold-scroll";
 import { useClientToday } from "./use-client-today";
 import {
   journalColumnClass,
   journalGoldClass,
+  journalHeaderClass,
   journalMutedClass,
   journalShellClass,
 } from "./shell";
@@ -63,19 +65,11 @@ export default function EntriesIndex() {
   return (
     <div className={journalShellClass}>
       <header
-        className="sticky top-0 z-20 bg-[#f6f4f0] dark:bg-[#0e0e0c]"
+        className={`${journalHeaderClass} flex items-center justify-between`}
         onPointerDown={holdScrollPosition}
       >
-        <div className={`${journalColumnClass} flex items-center justify-between py-3`}>
-          <Link
-            href="/"
-            className={`${journalMutedClass} flex items-center gap-1 text-sm hover:text-[#1c1916] dark:hover:text-[#f3efe6]`}
-          >
-            <ChevronLeft className="size-4" />
-            Today
-          </Link>
-          <AccountMenu />
-        </div>
+        <JournalBack />
+        <AccountMenu />
       </header>
       <div className={`${journalColumnClass} pb-16`}>
         <h1 className="font-journal mt-8 text-5xl">All entries</h1>

@@ -1,8 +1,11 @@
+export type AccountTheme = "light" | "dark" | "system";
+
 export interface UserInterface {
   id: string;
   name: string;
   email: string;
   password?: string;
+  theme?: AccountTheme;
   dateCreated: Date;
   dateUpdated: Date;
 }

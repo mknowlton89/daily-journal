@@ -2,19 +2,13 @@
 
 import { useRef } from "react";
 import { signOut, useSession } from "next-auth/react";
-import { useTheme } from "next-themes";
 import { useRouter } from "next/navigation";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
-  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuPortal,
   DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
@@ -30,7 +24,6 @@ function accountInitials(name?: string | null, email?: string | null) {
 
 export default function AccountMenu({ onDelete }: { onDelete?: () => void }) {
   const router = useRouter();
-  const { theme, setTheme } = useTheme();
   const { data } = useSession();
   const name = data?.user?.name;
   const email = data?.user?.email;
@@ -69,31 +62,9 @@ export default function AccountMenu({ onDelete }: { onDelete?: () => void }) {
           </DropdownMenuItem>
         )}
         {onDelete && <DropdownMenuSeparator />}
-        <DropdownMenuSub>
-          <DropdownMenuSubTrigger>Choose theme</DropdownMenuSubTrigger>
-          <DropdownMenuPortal>
-            <DropdownMenuSubContent>
-              <DropdownMenuCheckboxItem
-                checked={theme === "light"}
-                onCheckedChange={() => setTheme("light")}
-              >
-                Light mode
-              </DropdownMenuCheckboxItem>
-              <DropdownMenuCheckboxItem
-                checked={theme === "dark"}
-                onCheckedChange={() => setTheme("dark")}
-              >
-                Dark mode
-              </DropdownMenuCheckboxItem>
-              <DropdownMenuCheckboxItem
-                checked={theme === "system"}
-                onCheckedChange={() => setTheme("system")}
-              >
-                System mode
-              </DropdownMenuCheckboxItem>
-            </DropdownMenuSubContent>
-          </DropdownMenuPortal>
-        </DropdownMenuSub>
+        <DropdownMenuItem onSelect={() => router.push("/profile")}>
+          Profile
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem
           className="text-red-500"
