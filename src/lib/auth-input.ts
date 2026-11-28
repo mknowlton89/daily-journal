@@ -1,6 +1,7 @@
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export const NAME_MAX_LENGTH = 80;
+export const PROFILE_NAME_MAX_LENGTH = 32;
 export const EMAIL_MAX_LENGTH = 254;
 export const PASSWORD_MIN_LENGTH = 10;
 export const PASSWORD_MAX_BYTES = 72;
@@ -12,10 +13,17 @@ export function normalizeEmail(value: unknown): string | null {
   return email;
 }
 
-export function normalizeName(value: unknown): string | null {
+export function readAccountTheme(
+  value: unknown
+): "light" | "dark" | "system" | null {
+  if (value === "light" || value === "dark" || value === "system") return value;
+  return null;
+}
+
+export function normalizeName(value: unknown, max = NAME_MAX_LENGTH): string | null {
   if (typeof value !== "string") return null;
   const name = value.trim().replace(/\s+/g, " ");
-  if (!name || name.length > NAME_MAX_LENGTH) return null;
+  if (!name || name.length > max) return null;
   return name;
 }
 

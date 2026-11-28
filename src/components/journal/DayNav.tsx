@@ -4,7 +4,7 @@ import { AlignJustify, ChevronLeft, ChevronRight } from "lucide-react";
 import { formatNavDate, hrefForEntryDate } from "@/lib/dates";
 import AccountMenu from "./AccountMenu";
 import { holdScrollPosition } from "./hold-scroll";
-import { journalMutedClass } from "./shell";
+import { journalHeaderClass, journalMutedClass } from "./shell";
 
 const navButtonClass = `${journalMutedClass} flex items-center gap-1 text-sm hover:text-[#1c1916] dark:hover:text-[#f3efe6]`;
 
@@ -25,7 +25,7 @@ export default function DayNav({
 }) {
   return (
     <header
-      className="sticky top-0 z-20 grid grid-cols-[1fr_auto_1fr] items-center border-b border-black/5 bg-[#f6f4f0] px-4 py-3 sm:px-6 dark:border-white/10 dark:bg-[#0e0e0c]"
+      className={`${journalHeaderClass} grid grid-cols-[1fr_auto_1fr] items-center`}
       onPointerDown={holdScrollPosition}
     >
       <div className="justify-self-start">

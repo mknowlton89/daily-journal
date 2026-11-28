@@ -3,6 +3,7 @@ import {
   googleSignInDecision,
   normalizeEmail,
   normalizeName,
+  readAccountTheme,
   validateNewPassword,
 } from "@/lib/auth-input";
 
@@ -14,10 +15,18 @@ describe("auth input", () => {
     expect(normalizeEmail("")).toBeNull();
   });
 
+  it("accepts only the three theme choices", () => {
+    expect(readAccountTheme("dark")).toBe("dark");
+    expect(readAccountTheme("midnight")).toBeNull();
+    expect(readAccountTheme(1)).toBeNull();
+  });
+
   it("trims names and caps their length", () => {
     expect(normalizeName("  Ada   Lovelace  ")).toBe("Ada Lovelace");
     expect(normalizeName("   ")).toBeNull();
     expect(normalizeName("a".repeat(81))).toBeNull();
+    expect(normalizeName("a".repeat(33), 32)).toBeNull();
+    expect(normalizeName("Ada", 32)).toBe("Ada");
     expect(normalizeName(12)).toBeNull();
   });
 

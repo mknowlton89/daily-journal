@@ -27,7 +27,8 @@ export default function ProtectedPage({
   const isJournalRoute =
     pathname === "/" ||
     pathname.startsWith("/day") ||
-    pathname.startsWith("/entries");
+    pathname.startsWith("/entries") ||
+    pathname.startsWith("/profile");
   const session = useSession();
   if (!session) return null;
 

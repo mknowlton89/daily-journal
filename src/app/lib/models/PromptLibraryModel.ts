@@ -31,6 +31,10 @@ export async function getPromptLibrary(userId: string): Promise<PromptLibrary> {
   return normalizeLibrary(doc);
 }
 
+export function deletePromptLibrary(userId: string) {
+  return PromptLibraryModel.deleteOne({ userId });
+}
+
 export async function savePromptLibrary(userId: string, library: PromptLibrary) {
   const normalized = normalizeLibrary(library);
   await PromptLibraryModel.findOneAndUpdate(

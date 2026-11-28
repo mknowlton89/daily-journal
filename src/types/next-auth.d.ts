@@ -8,6 +8,7 @@ declare module "next-auth" {
       name?: string | null;
       image?: string | null;
       userId?: string;
+      theme?: "light" | "dark" | "system";
     };
   }
 
@@ -15,6 +16,7 @@ declare module "next-auth" {
     id: string;
     email: string;
     name?: string | null;
+    theme?: "light" | "dark" | "system" | null;
   }
 }
 
@@ -22,6 +24,7 @@ declare module "next-auth/jwt" {
   interface JWT {
     id?: string;
     userId?: string;
+    theme?: "light" | "dark" | "system";
   }
 }
 

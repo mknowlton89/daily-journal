@@ -268,3 +268,34 @@ export async function updateEntry(id: string, userId: string, content: JSONConte
 export function deleteEntry(id: string, userId: string) {
   return Entry.deleteOne({ id, userId });
 }
+
+export function deleteEntriesForUser(userId: string) {
+  return Entry.deleteMany({ userId });
+}
+
+export async function listExportEntries(userId: string) {
+  await backfillEntries(userId);
+
+  const entries = await Entry.find({ userId, ...withText })
+    .sort({ entryDate: 1, dateUpdated: -1 })
+    .select("entryDate content")
+    .lean<EntryRecord[]>();
+
+  const seen = new Set<string>();
+  const rows: { entryDate: string; text: string | null }[] = [];
+
+  for (const entry of entries) {
+    if (!entry.entryDate || seen.has(entry.entryDate)) continue;
+    seen.add(entry.entryDate);
+    try {
+      const opened = await openForUser(userId, entry.content);
+      const text = opened ? extractPlainText(opened as RichTextNode).trim() : "";
+      if (text) rows.push({ entryDate: entry.entryDate, text });
+      else if (!opened) rows.push({ entryDate: entry.entryDate, text: null });
+    } catch {
+      rows.push({ entryDate: entry.entryDate, text: null });
+    }
+  }
+
+  return rows;
+}

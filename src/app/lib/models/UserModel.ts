@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 import uniqid from "uniqid";
 import { normalizeEmail } from "@/lib/auth-input";
-import { UserInterface } from "../types/users";
+import { AccountTheme, UserInterface } from "../types/users";
 
 const UserSchema = new mongoose.Schema({
   id: {
@@ -18,9 +18,18 @@ const UserSchema = new mongoose.Schema({
     type: String,
     required: false,
   },
+  theme: {
+    type: String,
+    enum: ["light", "dark", "system"],
+    required: false,
+  },
   dateCreated: Date,
   dateUpdated: Date,
 });
+
+if (mongoose.models.User && !mongoose.models.User.schema.path("theme")) {
+  mongoose.deleteModel("User");
+}
 
 const User = mongoose.models.User || mongoose.model("User", UserSchema);
 
@@ -60,4 +69,24 @@ export function createUser(
     dateUpdated: new Date(),
     ...user,
   });
+}
+
+export function getUserById(id: string) {
+  return User.findOne({ id });
+}
+
+export function updateUserAccount(
+  id: string,
+  changes: { name?: string; theme?: AccountTheme }
+) {
+  const $set: { name?: string; theme?: AccountTheme; dateUpdated: Date } = {
+    dateUpdated: new Date(),
+  };
+  if (changes.name !== undefined) $set.name = changes.name;
+  if (changes.theme !== undefined) $set.theme = changes.theme;
+  return User.findOneAndUpdate({ id }, { $set }, { new: true });
+}
+
+export function deleteUserById(id: string) {
+  return User.deleteOne({ id });
 }
