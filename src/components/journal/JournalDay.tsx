@@ -9,6 +9,7 @@ import { useApi } from "@/lib/hooks/useApi";
 import EntryCard, { EntryEditorHandle } from "@/components/ui/EntryCard";
 import DayHeading from "./DayHeading";
 import DayNav from "./DayNav";
+import EntryMenu from "./EntryMenu";
 import { journalColumnClass, journalMutedClass, journalShellClass } from "./shell";
 
 export default function JournalDay({
@@ -20,8 +21,6 @@ export default function JournalDay({
 }) {
   const router = useRouter();
   const flushRef = useRef<() => Promise<void>>(async () => {});
-  const deleteRef = useRef<(() => void) | null>(null);
-  const [canDelete, setCanDelete] = useState(false);
   const { data, error, isLoading, mutate: mutateDay } = useApi<DayContext>(
     `/api/auth/entries/day?date=${date}`,
     { revalidateOnMount: true }
@@ -54,7 +53,6 @@ export default function JournalDay({
         previousDate={data?.previous?.entryDate ?? null}
         nextDate={data ? nextDate : null}
         onNavigate={(href) => void go(href)}
-        onDelete={canDelete ? () => deleteRef.current?.() : undefined}
       />
       <div className={journalColumnClass}>
         {isLoading && !data ? (
@@ -78,10 +76,6 @@ export default function JournalDay({
             registerFlush={(flush) => {
               flushRef.current = flush;
             }}
-            registerDelete={(handler) => {
-              deleteRef.current = handler;
-            }}
-            onCanDelete={setCanDelete}
             onSavedEntry={(info) => {
               void mutateDay(
                 (current) => {
@@ -116,8 +110,6 @@ function DayBody({
   today,
   entry,
   registerFlush,
-  registerDelete,
-  onCanDelete,
   onSavedEntry,
   onDeleted,
 }: {
@@ -125,8 +117,6 @@ function DayBody({
   today: string;
   entry: EntryInterface | null;
   registerFlush: (flush: () => Promise<void>) => void;
-  registerDelete: (handler: (() => void) | null) => void;
-  onCanDelete: (canDelete: boolean) => void;
   onSavedEntry: (info: {
     id: string;
     savedAt: number;
@@ -146,18 +136,13 @@ function DayBody({
     return () => registerFlush(async () => {});
   }, [registerFlush]);
 
-  useEffect(() => {
-    onCanDelete(Boolean(entryId) && !removed);
-  }, [entryId, removed, onCanDelete]);
-
   const handleDelete = useCallback(async () => {
-    if (!entryId) return;
-    if (!window.confirm("Delete this entry?")) return;
+    if (!entryId) return false;
 
     const res = await fetch(`/api/auth/entries/${entryId}`, {
       method: "DELETE",
     });
-    if (!res.ok) return;
+    if (!res.ok) return false;
 
     setRemoved(true);
     setEntryId(null);
@@ -170,18 +155,19 @@ function DayBody({
       { revalidate: true }
     );
     onDeleted();
+    return true;
   }, [entryId, onDeleted]);
-
-  useEffect(() => {
-    registerDelete(() => {
-      void handleDelete();
-    });
-    return () => registerDelete(null);
-  }, [handleDelete, registerDelete]);
 
   return (
     <>
-      <DayHeading date={date} today={today} savedAt={savedAt} />
+      <DayHeading
+        date={date}
+        today={today}
+        savedAt={savedAt}
+        actions={
+          entryId && !removed ? <EntryMenu onDelete={handleDelete} /> : null
+        }
+      />
       <EntryCard
         ref={editorRef}
         key={removed ? `${date}-cleared` : date}
