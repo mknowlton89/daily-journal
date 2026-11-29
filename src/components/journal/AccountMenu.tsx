@@ -22,7 +22,7 @@ function accountInitials(name?: string | null, email?: string | null) {
   return source[0]?.toUpperCase() ?? "";
 }
 
-export default function AccountMenu({ onDelete }: { onDelete?: () => void }) {
+export default function AccountMenu() {
   const router = useRouter();
   const { data } = useSession();
   const name = data?.user?.name;
@@ -56,12 +56,6 @@ export default function AccountMenu({ onDelete }: { onDelete?: () => void }) {
           triggerRef.current?.focus({ preventScroll: true });
         }}
       >
-        {onDelete && (
-          <DropdownMenuItem variant="destructive" onClick={onDelete}>
-            Delete entry
-          </DropdownMenuItem>
-        )}
-        {onDelete && <DropdownMenuSeparator />}
         <DropdownMenuItem onSelect={() => router.push("/profile")}>
           Profile
         </DropdownMenuItem>

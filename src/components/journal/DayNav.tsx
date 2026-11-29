@@ -14,14 +14,12 @@ export default function DayNav({
   previousDate,
   nextDate,
   onNavigate,
-  onDelete,
 }: {
   date: string;
   today: string;
   previousDate: string | null;
   nextDate: string | null;
   onNavigate: (href: string) => void;
-  onDelete?: () => void;
 }) {
   return (
     <header
@@ -61,7 +59,7 @@ export default function DayNav({
             <ChevronRight className="size-4" />
           </button>
         )}
-        <AccountMenu onDelete={onDelete} />
+        <AccountMenu />
       </div>
     </header>
   );

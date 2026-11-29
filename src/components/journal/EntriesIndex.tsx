@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { mutate } from "swr";
 import { Search } from "lucide-react";
 import { EntrySummary, StoredEntry } from "@/app/lib/types/Entry/entries";
 import {
@@ -13,6 +14,7 @@ import {
 import { buildPreview, extractPlainText, highlightParts, type RichTextNode } from "@/lib/entry-text";
 import { useApi } from "@/lib/hooks/useApi";
 import AccountMenu from "./AccountMenu";
+import ConfirmDelete from "./ConfirmDelete";
 import JournalBack from "./JournalBack";
 import { holdScrollPosition } from "./hold-scroll";
 import { useClientToday } from "./use-client-today";
@@ -28,13 +30,20 @@ export default function EntriesIndex() {
   const today = useClientToday();
   const [query, setQuery] = useState("");
   const [deferred, setDeferred] = useState("");
+  const [selecting, setSelecting] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [confirming, setConfirming] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
 
   useEffect(() => {
     const timeout = setTimeout(() => setDeferred(query.trim()), 200);
     return () => clearTimeout(timeout);
   }, [query]);
 
-  const { data, error, isLoading } = useApi<StoredEntry[]>("/api/auth/entries");
+  const { data, error, isLoading, mutate: mutateEntries } = useApi<StoredEntry[]>(
+    "/api/auth/entries"
+  );
   const rows = (data ?? []).map((entry) => ({
     entry,
     text: extractPlainText(entry.content as RichTextNode),
@@ -60,6 +69,63 @@ export default function EntriesIndex() {
     } else {
       last.entries.push(entry);
     }
+  }
+
+  const visibleIds = summaries.map((entry) => entry.id);
+  const selectedCount = selected.size;
+  const allVisibleSelected =
+    visibleIds.length > 0 && visibleIds.every((id) => selected.has(id));
+
+  function toggleSelected(id: string) {
+    setSelected((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function toggleVisible() {
+    setSelected((current) => {
+      const next = new Set(current);
+      if (allVisibleSelected) {
+        for (const id of visibleIds) next.delete(id);
+      } else {
+        for (const id of visibleIds) next.add(id);
+      }
+      return next;
+    });
+  }
+
+  function stopSelecting() {
+    setSelecting(false);
+    setSelected(new Set());
+    setConfirming(false);
+    setDeleteError("");
+  }
+
+  async function deleteSelected() {
+    setDeleting(true);
+    setDeleteError("");
+    const res = await fetch("/api/auth/entries", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ids: [...selected] }),
+    });
+    setDeleting(false);
+    if (!res.ok) {
+      setDeleteError("Couldn’t delete those entries.");
+      return;
+    }
+    setConfirming(false);
+    setSelected(new Set());
+    setSelecting(false);
+    await mutateEntries();
+    void mutate(
+      (key) => typeof key === "string" && key.startsWith("/api/auth/entries/day"),
+      undefined,
+      { revalidate: true }
+    );
   }
 
   return (
@@ -103,6 +169,54 @@ export default function EntriesIndex() {
           <p className={`${journalMutedClass} mt-8 text-sm`}>No entries yet.</p>
         ) : (
           <div className="mt-8">
+            {(rows.length > 0 || selecting) && (
+              <div className="mb-6 flex items-center justify-between gap-3">
+                {selecting ? (
+                  <label className={`${journalMutedClass} flex cursor-pointer items-center gap-2 text-sm`}>
+                    <input
+                      type="checkbox"
+                      className="size-4 cursor-pointer accent-[#9a7340]"
+                      checked={allVisibleSelected}
+                      onChange={toggleVisible}
+                      aria-label="Select all visible entries"
+                    />
+                    {selectedCount === 0
+                      ? "Select All"
+                      : `${selectedCount} selected`}
+                  </label>
+                ) : (
+                  <button
+                    type="button"
+                    className={`${journalMutedClass} cursor-pointer text-sm hover:text-[#1c1916] dark:hover:text-[#f3efe6]`}
+                    onClick={() => setSelecting(true)}
+                  >
+                    Select
+                  </button>
+                )}
+                {selecting && (
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      className={`${journalMutedClass} cursor-pointer text-sm hover:text-[#1c1916] dark:hover:text-[#f3efe6]`}
+                      onClick={stopSelecting}
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      className="cursor-pointer rounded-full bg-[#8f3d36] px-4 py-2 text-sm text-white hover:bg-[#a3473e] disabled:opacity-40"
+                      disabled={selectedCount === 0 || deleting}
+                      onClick={() => setConfirming(true)}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+            {deleteError && (
+              <p className="mb-4 text-sm text-red-400">{deleteError}</p>
+            )}
             {groups.map((group) => (
               <section key={group.label} className="mt-8 first:mt-0">
                 <div className="mb-1 flex items-center gap-3">
@@ -118,29 +232,52 @@ export default function EntriesIndex() {
                     const href = today
                       ? hrefForEntryDate(entry.entryDate, today)
                       : `/day/${entry.entryDate}`;
+                    const row = (
+                      <>
+                        {selecting && (
+                          <input
+                            type="checkbox"
+                            readOnly
+                            tabIndex={-1}
+                            className="pointer-events-none mt-3 size-4 shrink-0 accent-[#9a7340]"
+                            checked={selected.has(entry.id)}
+                            aria-hidden
+                          />
+                        )}
+                        <div className="w-12 shrink-0 text-center">
+                          <div className="font-journal text-4xl leading-none">
+                            {parseEntryDateKey(entry.entryDate).getDate()}
+                          </div>
+                          <div
+                            className={`${journalMutedClass} mt-1 text-[10px] tracking-[0.14em]`}
+                          >
+                            {formatWeekday(entry.entryDate)}
+                          </div>
+                        </div>
+                        <p className="pt-1 text-[15px] leading-relaxed">
+                          <HighlightedText text={entry.preview} query={deferred} />
+                        </p>
+                      </>
+                    );
                     return (
                       <li
                         key={entry.id}
                         className="border-b border-black/10 dark:border-white/10"
                       >
-                        <Link href={href} className="flex gap-5 py-4">
-                          <div className="w-12 shrink-0 text-center">
-                            <div className="font-journal text-4xl leading-none">
-                              {parseEntryDateKey(entry.entryDate).getDate()}
-                            </div>
-                            <div
-                              className={`${journalMutedClass} mt-1 text-[10px] tracking-[0.14em]`}
-                            >
-                              {formatWeekday(entry.entryDate)}
-                            </div>
-                          </div>
-                          <p className="pt-1 text-[15px] leading-relaxed">
-                            <HighlightedText
-                              text={entry.preview}
-                              query={deferred}
-                            />
-                          </p>
-                        </Link>
+                        {selecting ? (
+                          <button
+                            type="button"
+                            className="flex w-full gap-4 py-4 text-left"
+                            aria-pressed={selected.has(entry.id)}
+                            onClick={() => toggleSelected(entry.id)}
+                          >
+                            {row}
+                          </button>
+                        ) : (
+                          <Link href={href} className="flex gap-5 py-4">
+                            {row}
+                          </Link>
+                        )}
                       </li>
                     );
                   })}
@@ -150,6 +287,28 @@ export default function EntriesIndex() {
           </div>
         )}
       </div>
+      {confirming && (
+        <ConfirmDelete
+          title={
+            selectedCount === 1
+              ? "Delete this entry?"
+              : `Delete ${selectedCount} entries?`
+          }
+          body={
+            selectedCount === 1
+              ? "This removes the writing for this day. This can’t be undone."
+              : "This removes the writing for these days. This can’t be undone."
+          }
+          confirmLabel={selectedCount === 1 ? "Delete entry" : "Delete entries"}
+          busy={deleting}
+          onCancel={() => {
+            if (!deleting) setConfirming(false);
+          }}
+          onConfirm={() => {
+            void deleteSelected();
+          }}
+        />
+      )}
     </div>
   );
 }

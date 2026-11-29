@@ -269,6 +269,10 @@ export function deleteEntry(id: string, userId: string) {
   return Entry.deleteOne({ id, userId });
 }
 
+export function deleteEntriesByIds(userId: string, ids: string[]) {
+  return Entry.deleteMany({ userId, id: { $in: ids } });
+}
+
 export function dayHasText(userId: string, entryDate: string) {
   return Entry.exists({ userId, entryDate, hasText: true }).then(Boolean);
 }

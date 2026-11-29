@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import {
   dayRelation,
   formatLongDate,
@@ -9,10 +10,12 @@ export default function DayHeading({
   date,
   today,
   savedAt,
+  actions,
 }: {
   date: string;
   today: string;
   savedAt: number | null;
+  actions?: ReactNode;
 }) {
   const relation = dayRelation(date, today);
 
@@ -28,9 +31,12 @@ export default function DayHeading({
       <h1 className="font-journal mt-2 text-4xl leading-tight sm:text-5xl">
         {formatLongDate(date)}
       </h1>
-      <p className={`${journalMutedClass} mt-2 text-sm`}>
-        {date.slice(0, 4)}
-        {savedAt ? ` · Saved ${formatSavedTime(savedAt)}` : ""}
+      <p className={`${journalMutedClass} mt-2 flex items-center gap-1 text-sm`}>
+        <span>
+          {date.slice(0, 4)}
+          {savedAt ? ` · Saved ${formatSavedTime(savedAt)}` : ""}
+        </span>
+        {actions}
       </p>
     </header>
   );
