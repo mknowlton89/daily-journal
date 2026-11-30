@@ -54,8 +54,10 @@ export default function SignUpPage() {
     <div className={`${journalShellClass} flex items-center justify-center px-6`}>
       <Card className="w-full max-w-sm border-black/10 bg-white dark:border-white/10 dark:bg-[#1c1c1a]">
         <CardHeader>
-          <CardTitle className="text-center font-journal text-4xl font-normal">
-            Create your account
+          <CardTitle className="text-center font-journal text-4xl font-normal leading-tight">
+            Start 14-Day
+            <br />
+            Free Trial
           </CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-6">
@@ -141,7 +143,7 @@ export default function SignUpPage() {
                 </div>
                 {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
                 <Button type="submit" variant="outline" className="w-full" disabled={loading}>
-                  Create account
+                  Start free trial
                 </Button>
               </form>
             )}

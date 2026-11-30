@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { SessionProvider } from "next-auth/react";
 import AccountTheme from "@/components/journal/AccountTheme";
+import { BillingBanner, BillingProvider } from "@/components/journal/billing";
 import PageView from "@/components/journal/PageView";
 import { noteJournalPath } from "@/components/journal/journal-back";
 import { Provider as ThemeProvider } from "@/components/providers/ThemeProvider";
@@ -25,10 +26,15 @@ export default function AppProviders({
   return (
     <ThemeProvider>
       <SessionProvider>
-        <JournalPathHistory />
-        <PageView />
-        <AccountTheme />
-        <ProtectedPage>{children}</ProtectedPage>
+        <BillingProvider>
+          <JournalPathHistory />
+          <PageView />
+          <AccountTheme />
+          <ProtectedPage>
+            <BillingBanner />
+            {children}
+          </ProtectedPage>
+        </BillingProvider>
       </SessionProvider>
     </ThemeProvider>
   );

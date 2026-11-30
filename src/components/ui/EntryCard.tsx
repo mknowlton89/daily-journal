@@ -95,8 +95,9 @@ const EntryCard = forwardRef<
     entryDate: string;
     content?: JSONContent;
     onSaved: (info: SavedInfo) => void;
+    locked?: boolean;
   }
->(function EntryCard({ entryId, entryDate, content, onSaved }, ref) {
+>(function EntryCard({ entryId, entryDate, content, onSaved, locked = false }, ref) {
   const [, setUpdateTrigger] = useState(0);
   const prompts = usePromptLibrary();
   const promptApiRef = useRef(prompts.api);
@@ -180,7 +181,11 @@ const EntryCard = forwardRef<
     return queueRef.current;
   };
 
+  const lockedRef = useRef(locked);
+  lockedRef.current = locked;
+
   const scheduleSave = () => {
+    if (lockedRef.current) return;
     revisionRef.current += 1;
     if (timeoutRef.current) clearTimeout(timeoutRef.current);
     timeoutRef.current = setTimeout(() => {
@@ -279,6 +284,7 @@ const EntryCard = forwardRef<
 
   useImperativeHandle(ref, () => ({
     flush: async () => {
+      if (lockedRef.current) return;
       if (timeoutRef.current) {
         clearTimeout(timeoutRef.current);
         timeoutRef.current = null;
@@ -318,7 +324,8 @@ const EntryCard = forwardRef<
       slashExtension,
       exitCodeBlock,
     ],
-    autofocus: "end",
+    autofocus: locked ? false : "end",
+    editable: !locked,
     immediatelyRender: true,
     editorProps: {
       handleScrollToSelection(view) {
@@ -335,6 +342,10 @@ const EntryCard = forwardRef<
     },
     content: content ?? undefined,
   });
+
+  useEffect(() => {
+    editor?.setEditable(!locked);
+  }, [editor, locked]);
 
   useEffect(() => {
     editorRef.current = editor;
@@ -693,7 +704,7 @@ const EntryCard = forwardRef<
       <PromptEntryRemovalToast className={prompts.deletion ? "bottom-40" : undefined} />
       <FormatChrome
         editor={editor}
-        focused={editorFocused}
+        focused={editorFocused && !locked}
         suppressed={slashMenu !== null}
       />
     </div>

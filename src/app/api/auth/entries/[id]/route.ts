@@ -7,6 +7,7 @@ import {
 } from "@/app/lib/models/EntryModel";
 import { sanitizeEntryDocument } from "@/lib/entry-document";
 import { extractPlainText } from "@/lib/entry-text";
+import { readOnlyResponse } from "@/lib/journal-access";
 import { trackProduct } from "@/lib/telemetry";
 import { withAuthAndDB } from "@/lib/with-auth-and-db";
 
@@ -44,6 +45,9 @@ export const PUT = withAuthAndDB(
       return Response.json({ error: "Unauthorized" }, { status: 401 });
     }
     const body = await request.json();
+    const blocked = await readOnlyResponse(userId);
+    if (blocked) return blocked;
+
     const content = sanitizeEntryDocument(body?.content);
     if (!content) {
       return Response.json(

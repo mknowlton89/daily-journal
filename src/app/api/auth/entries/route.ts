@@ -8,6 +8,7 @@ import {
 import { isValidDateKey } from "@/lib/dates";
 import { sanitizeEntryDocument } from "@/lib/entry-document";
 import { extractPlainText } from "@/lib/entry-text";
+import { readOnlyResponse } from "@/lib/journal-access";
 import { trackProduct } from "@/lib/telemetry";
 import { withAuthAndDB } from "@/lib/with-auth-and-db";
 
@@ -44,6 +45,9 @@ export const POST = withAuthAndDB(
         { status: 400 }
       );
     }
+    const blocked = await readOnlyResponse(userId);
+    if (blocked) return blocked;
+
     const hadText = await dayHasText(userId, entryDate);
     const entry = await createEntryForDate(userId, entryDate, content);
     if (!hadText && extractPlainText(content).trim()) {
