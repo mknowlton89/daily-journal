@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { anchorToCaret, caretScrollDelta } from "@/lib/caret-anchor";
+import {
+  anchorToCaret,
+  caretScrollDelta,
+  keyboardInset,
+  typingPanShift,
+} from "@/lib/caret-anchor";
 
 const root = { rootTop: 200, rootLeft: 16, rootWidth: 360, rootHeight: 900 };
 
@@ -46,6 +51,38 @@ describe("anchorToCaret", () => {
     });
     expect(place.top).toBe(12);
     expect(place.maxHeight).toBe(400 - 204 - 8);
+  });
+});
+
+describe("keyboardInset", () => {
+  it("measures the keyboard from the visual height", () => {
+    expect(keyboardInset(844, 430)).toBe(414);
+  });
+
+  it("stays at zero when the keyboard is closed", () => {
+    expect(keyboardInset(844, 844)).toBe(0);
+    expect(keyboardInset(844, 900)).toBe(0);
+  });
+});
+
+describe("typingPanShift", () => {
+  it("moves the page back down by the pan a keystroke added", () => {
+    expect(typingPanShift(72, 0, true)).toBe(72);
+  });
+
+  it("keeps a pan the reader had already scrolled to", () => {
+    expect(typingPanShift(172, 100, true)).toBe(72);
+    expect(typingPanShift(100, 100, true)).toBe(0);
+  });
+
+  it("leaves the page alone when nobody is holding a keystroke", () => {
+    expect(typingPanShift(72, 0, false)).toBe(0);
+    expect(typingPanShift(0, 0, true)).toBe(0);
+    expect(typingPanShift(-4, 0, true)).toBe(0);
+  });
+
+  it("does not treat the keyboard opening as a keystroke pan", () => {
+    expect(typingPanShift(320, 0, true)).toBe(160);
   });
 });
 

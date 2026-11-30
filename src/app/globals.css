@@ -145,10 +145,16 @@ html.dark {
 
 html {
   scroll-padding-top: 3.5rem;
-  scroll-padding-bottom: calc(var(--keyboard-overlap, 0px) + 4.5rem);
+  scroll-padding-bottom: 4.5rem;
+  overflow-anchor: none;
+}
+
+html[data-typing-pan] {
+  transform: translateY(var(--typing-pan));
 }
 
 .journal-editor {
+  overflow-anchor: none;
   padding-bottom: calc(var(--keyboard-overlap, 0px) + 5.5rem + env(safe-area-inset-bottom, 0px));
 }
 
