@@ -29,6 +29,20 @@ Error reports and product events are off unless the environment variables below 
 
 `GROWTHBOOK_API_HOST` (`https://cdn.growthbook.io`) is the feature-flag CDN. Product events go to the ingest host, not the CDN.
 
+## Subscriptions
+
+One plan: $2.99 a month or $29 a year. Signing up starts a 14-day trial on the monthly price and does not ask for a card. The Customer Portal switches to yearly, adds a card, or cancels. If the trial ends with no card, Stripe cancels the subscription and the journal becomes read-only. Starting again uses Stripe Checkout, collects a card, and does not include another trial. Until `STRIPE_SECRET_KEY` is set, writing stays open, so a copy without billing configured does not become read-only.
+
+| Variable | Purpose |
+| --- | --- |
+| `STRIPE_SECRET_KEY` | Secret key. Turns licensing on. |
+| `STRIPE_PRICE_MONTHLY` | Price id for $2.99 a month |
+| `STRIPE_PRICE_YEARLY` | Price id for $29 a year |
+| `STRIPE_WEBHOOK_SECRET` | Signing secret for `POST /api/stripe/webhook` |
+| `STRIPE_PORTAL_CONFIGURATION` | Customer Portal configuration. Optional. Uses Stripe’s default portal when unset. |
+
+A canceled, unpaid, or missing subscription can still view, export, and delete entries. Creating or editing text is blocked. A failed card stays writable until Stripe cancels the subscription. There is no second trial after a subscription has existed. Deleting an account cancels the Stripe subscription.
+
 Events are `signup`, `entry_created` (the first time a day gets text, not every autosave), `entry_deleted`, `journal_exported`, `account_deleted`, `prompt_created`, `prompt_deleted`, `prompt_starred`, `prompt_unstarred`, and `page_view`. They include the internal user id and a page type such as `home` or `day`. They do not include names, email addresses, entry text, prompt text, or the calendar date.
 
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.

@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 import uniqid from "uniqid";
 import { normalizeEmail } from "@/lib/auth-input";
-import { AccountTheme, UserInterface } from "../types/users";
+import { AccountTheme, SubscriptionInterval, UserInterface } from "../types/users";
 
 const UserSchema = new mongoose.Schema({
   id: {
@@ -23,11 +23,27 @@ const UserSchema = new mongoose.Schema({
     enum: ["light", "dark", "system"],
     required: false,
   },
+  stripeCustomerId: String,
+  stripeSubscriptionId: String,
+  subscriptionStatus: String,
+  subscriptionInterval: {
+    type: String,
+    enum: ["month", "year"],
+    required: false,
+  },
+  trialEndsAt: Date,
+  currentPeriodEnd: Date,
+  cancelAtPeriodEnd: Boolean,
+  trialUsed: Boolean,
   dateCreated: Date,
   dateUpdated: Date,
 });
 
-if (mongoose.models.User && !mongoose.models.User.schema.path("theme")) {
+const cachedUser = mongoose.models.User;
+if (
+  cachedUser &&
+  (!cachedUser.schema.path("theme") || !cachedUser.schema.path("stripeCustomerId"))
+) {
   mongoose.deleteModel("User");
 }
 
@@ -89,4 +105,28 @@ export function updateUserAccount(
 
 export function deleteUserById(id: string) {
   return User.deleteOne({ id });
+}
+
+export function getUserByStripeCustomer(stripeCustomerId: string) {
+  return User.findOne({ stripeCustomerId });
+}
+
+export function saveUserBilling(
+  id: string,
+  billing: {
+    stripeCustomerId?: string | null;
+    stripeSubscriptionId?: string | null;
+    subscriptionStatus?: string | null;
+    subscriptionInterval?: SubscriptionInterval | null;
+    trialEndsAt?: Date | null;
+    currentPeriodEnd?: Date | null;
+    cancelAtPeriodEnd?: boolean;
+    trialUsed?: boolean;
+  }
+) {
+  return User.findOneAndUpdate(
+    { id },
+    { $set: { ...billing, dateUpdated: new Date() } },
+    { new: true }
+  );
 }

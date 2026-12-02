@@ -10,6 +10,7 @@ import EntryCard, { EntryEditorHandle } from "@/components/ui/EntryCard";
 import DayHeading from "./DayHeading";
 import DayNav from "./DayNav";
 import EntryMenu from "./EntryMenu";
+import { useBilling } from "./billing";
 import { journalColumnClass, journalMutedClass, journalShellClass } from "./shell";
 
 export default function JournalDay({
@@ -124,6 +125,8 @@ function DayBody({
   }) => void;
   onDeleted: () => void;
 }) {
+  const billing = useBilling();
+  const locked = billing.configured && !billing.loading && !billing.canWrite;
   const editorRef = useRef<EntryEditorHandle>(null);
   const [entryId, setEntryId] = useState<string | null>(entry?.id ?? null);
   const [removed, setRemoved] = useState(false);
@@ -174,6 +177,7 @@ function DayBody({
         entryId={removed ? null : entryId}
         entryDate={date}
         content={removed ? undefined : entry?.content}
+        locked={locked}
         onSaved={(info) => {
           setEntryId(info.id);
           setSavedAt(info.savedAt);

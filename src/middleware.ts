@@ -14,6 +14,7 @@ const PUBLIC_AUTH_PREFIXES = [
   "/api/auth/_log",
   "/api/auth/signup",
   "/api/telemetry/page",
+  "/api/stripe/webhook",
 ];
 
 function isPublicAuthPath(pathname: string) {

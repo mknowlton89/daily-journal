@@ -6,6 +6,7 @@ import { useTheme } from "next-themes";
 import { useRouter } from "next/navigation";
 import { PROFILE_NAME_MAX_LENGTH } from "@/lib/auth-input";
 import AccountMenu from "./AccountMenu";
+import { PlanSection } from "./billing";
 import JournalBack from "./JournalBack";
 import { holdScrollPosition } from "./hold-scroll";
 import {
@@ -296,6 +297,8 @@ export default function ProfilePage() {
             </div>
             {themeMessage && <p className="mt-3 text-sm text-red-400">{themeMessage}</p>}
           </section>
+
+          <PlanSection />
 
           <section className={`${cardClass} mt-4`}>
             <h2 className="text-base font-medium">Export</h2>

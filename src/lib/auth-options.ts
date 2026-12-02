@@ -3,7 +3,8 @@ import type { Profile } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import GoogleProvider from "next-auth/providers/google";
 import bcrypt from "bcryptjs";
-import { createUser, getUserByEmail } from "../app/lib/models/UserModel";
+import { createUser, deleteUserById, getUserByEmail } from "../app/lib/models/UserModel";
+import { startCardlessTrial } from "./stripe-billing";
 import { connectDB } from "../app/lib/mongodb";
 import {
   googleSignInDecision,
@@ -83,6 +84,13 @@ export const authOptions: NextAuthOptions = {
           name: normalizeName(googleProfile?.name) ?? "",
           email,
         });
+        try {
+          await startCardlessTrial(created);
+        } catch (error) {
+          await deleteUserById(created.id);
+          console.error("Could not start the free trial:", error);
+          return false;
+        }
         await trackProduct(created.id, [
           { name: "signup", properties: { method: "google" } },
         ]);

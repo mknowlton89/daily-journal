@@ -12,6 +12,7 @@ import {
   normalizeName,
   readAccountTheme,
 } from "@/lib/auth-input";
+import { getStripe } from "@/lib/stripe-billing";
 import { trackProduct } from "@/lib/telemetry";
 import { withAuthAndDB } from "@/lib/with-auth-and-db";
 
@@ -85,6 +86,15 @@ export const DELETE = withAuthAndDB(async (session: Session, request: Request) =
       { message: "Type your email address to delete this account." },
       { status: 400 }
     );
+  }
+
+  if (user.stripeSubscriptionId) {
+    try {
+      const stripe = getStripe();
+      if (stripe) await stripe.subscriptions.cancel(user.stripeSubscriptionId);
+    } catch (error) {
+      console.error("Could not cancel the Stripe subscription:", error);
+    }
   }
 
   await deleteEntriesForUser(userId);

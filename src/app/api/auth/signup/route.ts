@@ -1,7 +1,8 @@
 import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/app/lib/mongodb";
-import { createUser, getUserByEmail } from "@/app/lib/models/UserModel";
+import { createUser, deleteUserById, getUserByEmail } from "@/app/lib/models/UserModel";
+import { startCardlessTrial } from "@/lib/stripe-billing";
 import { normalizeEmail, normalizeName, validateNewPassword } from "@/lib/auth-input";
 import { captureError } from "@/lib/sentry";
 import { trackProduct } from "@/lib/telemetry";
@@ -47,6 +48,12 @@ export async function POST(request: Request) {
       return NextResponse.json({ message: ACCOUNT_ERROR }, { status: 400 });
     }
     const user = await createUser({ name, email, password: hashedPassword });
+    try {
+      await startCardlessTrial(user);
+    } catch (error) {
+      await deleteUserById(user.id);
+      throw error;
+    }
     await trackProduct(user.id, [{ name: "signup", properties: { method: "password" } }]);
     return NextResponse.json(
       { message: "User created successfully" },

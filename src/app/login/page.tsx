@@ -142,7 +142,7 @@ export default function LoginPage() {
           <p className={`${journalMutedClass} text-center text-sm`}>
             Don&apos;t have an account yet?{" "}
             <Link href="/sign-up" className="font-medium text-[#1c1916] underline dark:text-[#f3efe6]">
-              Sign up
+              Start a free trial
             </Link>
           </p>
         </CardContent>
