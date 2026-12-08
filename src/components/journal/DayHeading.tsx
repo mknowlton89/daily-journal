@@ -11,16 +11,18 @@ export default function DayHeading({
   today,
   savedAt,
   actions,
+  tight = false,
 }: {
   date: string;
   today: string;
   savedAt: number | null;
   actions?: ReactNode;
+  tight?: boolean;
 }) {
   const relation = dayRelation(date, today);
 
   return (
-    <header className="pb-8 pt-14">
+    <header className={tight ? "pb-8 pt-6" : "pb-8 pt-14"}>
       {relation !== "other" && (
         <p
           className={`${journalGoldClass} text-[11px] font-medium tracking-[0.2em]`}

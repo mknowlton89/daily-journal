@@ -6,24 +6,32 @@ import { JSONContent } from "@tiptap/react";
 import { mutate } from "swr";
 import { DayContext, EntryInterface } from "@/app/lib/types/Entry/entries";
 import { useApi } from "@/lib/hooks/useApi";
+import { extractPlainText, type RichTextNode } from "@/lib/entry-text";
 import EntryCard, { EntryEditorHandle } from "@/components/ui/EntryCard";
 import DayHeading from "./DayHeading";
 import DayNav from "./DayNav";
 import EntryMenu from "./EntryMenu";
+import OpenToday from "./OpenToday";
+import { shouldOfferToday } from "./open-today";
 import { journalColumnClass, journalMutedClass, journalShellClass } from "./shell";
 
 export default function JournalDay({
   date,
   today,
+  onOpenToday,
 }: {
   date: string;
   today: string;
+  onOpenToday?: () => void;
 }) {
   const router = useRouter();
   const flushRef = useRef<() => Promise<void>>(async () => {});
   const { data, error, isLoading, mutate: mutateDay } = useApi<DayContext>(
     `/api/auth/entries/day?date=${date}`,
     { revalidateOnMount: true }
+  );
+  const todayEntry = useApi<DayContext>(
+    date < today ? `/api/auth/entries/day?date=${today}` : null
   );
 
   useEffect(() => {
@@ -33,9 +41,13 @@ export default function JournalDay({
   const go = useCallback(
     async (href: string) => {
       await flushRef.current();
+      if (href === "/" && onOpenToday) {
+        onOpenToday();
+        return;
+      }
       router.push(href);
     },
-    [router]
+    [onOpenToday, router]
   );
 
   const nextDate =
@@ -44,6 +56,13 @@ export default function JournalDay({
       : data?.next?.entryDate && data.next.entryDate <= today
         ? data.next.entryDate
         : today;
+  const todayHasWriting = extractPlainText(
+    todayEntry.data?.entry?.content as RichTextNode | undefined
+  ).length > 0;
+  const offerToday =
+    Boolean(todayEntry.data) &&
+    !todayEntry.error &&
+    shouldOfferToday(date, today, todayHasWriting);
 
   return (
     <div className={journalShellClass}>
@@ -55,14 +74,17 @@ export default function JournalDay({
         onNavigate={(href) => void go(href)}
       />
       <div className={journalColumnClass}>
+        {offerToday && (
+          <OpenToday viewing={date} today={today} onOpen={() => void go("/")} />
+        )}
         {isLoading && !data ? (
           <>
-            <DayHeading date={date} today={today} savedAt={null} />
+            <DayHeading date={date} today={today} savedAt={null} tight={offerToday} />
             <p className={journalMutedClass}>Loading…</p>
           </>
         ) : error || !data || data.date !== date ? (
           <>
-            <DayHeading date={date} today={today} savedAt={null} />
+            <DayHeading date={date} today={today} savedAt={null} tight={offerToday} />
             <p className={journalMutedClass}>
               {error ? "Couldn’t load this day." : "Loading…"}
             </p>
@@ -72,6 +94,7 @@ export default function JournalDay({
             key={date}
             date={date}
             today={today}
+            tight={offerToday}
             entry={data?.entry ?? null}
             registerFlush={(flush) => {
               flushRef.current = flush;
@@ -108,6 +131,7 @@ export default function JournalDay({
 function DayBody({
   date,
   today,
+  tight,
   entry,
   registerFlush,
   onSavedEntry,
@@ -115,6 +139,7 @@ function DayBody({
 }: {
   date: string;
   today: string;
+  tight: boolean;
   entry: EntryInterface | null;
   registerFlush: (flush: () => Promise<void>) => void;
   onSavedEntry: (info: {
@@ -164,6 +189,7 @@ function DayBody({
         date={date}
         today={today}
         savedAt={savedAt}
+        tight={tight}
         actions={
           entryId && !removed ? <EntryMenu onDelete={handleDelete} /> : null
         }
