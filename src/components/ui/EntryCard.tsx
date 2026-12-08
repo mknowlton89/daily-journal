@@ -44,16 +44,10 @@ import { extractPlainText, type RichTextNode } from "@/lib/entry-text";
 import FormatChrome from "@/components/journal/FormatChrome";
 import { applyBlockStyle, currentTextStyle } from "@/components/journal/format-commands";
 import {
-  applyTypingHold,
-  armTypingHold,
-  cancelTypingHold,
-  keyboardOverlap,
+  browserHandlesCaretScroll,
   placePopover,
   resetKeyboardOverlap,
-  revealCaret,
-  setCaretPointerDown,
   syncKeyboardOverlap,
-  typingHoldActive,
   type PopoverPlace,
 } from "@/lib/caret-anchor";
 import { composerState, pickerEndIndex, pickerHomeIndex, pickerRows, promptPlaceholder, showEmptyEntryHint } from "@/lib/prompts";
@@ -326,9 +320,10 @@ const EntryCard = forwardRef<
     autofocus: "end",
     immediatelyRender: true,
     editorProps: {
-      handleScrollToSelection(view) {
-        revealCaret(view);
-        return true;
+      handleScrollToSelection() {
+        // On a phone, scrolling here fights Safari: each key pans the page,
+        // and a drag with text selected gets pulled back to where it started.
+        return browserHandlesCaretScroll();
       },
     },
     onUpdate: () => {
@@ -347,43 +342,11 @@ const EntryCard = forwardRef<
 
   useEffect(() => {
     if (!editor) return;
-    let overlap = keyboardOverlap();
     syncKeyboardOverlap();
-    const onFocus = () => revealCaret(editor.view);
-    const onBlur = () => cancelTypingHold();
-    const onResize = () => {
-      const next = keyboardOverlap();
-      syncKeyboardOverlap();
-      if (next > overlap + 80 && !typingHoldActive()) revealCaret(editor.view);
-      overlap = next;
-    };
-    const onViewportScroll = () => applyTypingHold();
-    const onBeforePan = () => {
-      if (window.matchMedia?.("(pointer: coarse)").matches) armTypingHold();
-    };
-    const pointerDown = () => setCaretPointerDown(true);
-    const pointerUp = () => setCaretPointerDown(false);
-    editor.on("focus", onFocus);
-    editor.on("blur", onBlur);
-    editor.view.dom.addEventListener("keydown", onBeforePan, true);
-    editor.view.dom.addEventListener("beforeinput", onBeforePan, true);
+    const onResize = () => syncKeyboardOverlap();
     window.visualViewport?.addEventListener("resize", onResize);
-    window.visualViewport?.addEventListener("scroll", onViewportScroll);
-    window.addEventListener("touchstart", pointerDown, { passive: true });
-    window.addEventListener("touchend", pointerUp);
-    window.addEventListener("touchcancel", pointerUp);
     return () => {
-      editor.off("focus", onFocus);
-      editor.off("blur", onBlur);
-      editor.view.dom.removeEventListener("keydown", onBeforePan, true);
-      editor.view.dom.removeEventListener("beforeinput", onBeforePan, true);
       window.visualViewport?.removeEventListener("resize", onResize);
-      window.visualViewport?.removeEventListener("scroll", onViewportScroll);
-      window.removeEventListener("touchstart", pointerDown);
-      window.removeEventListener("touchend", pointerUp);
-      window.removeEventListener("touchcancel", pointerUp);
-      setCaretPointerDown(false);
-      cancelTypingHold();
       resetKeyboardOverlap();
     };
   }, [editor]);
