@@ -42,7 +42,13 @@ import { EmptyEntryHint } from "@/components/journal/EmptyEntryHint";
 import { usePromptLibrary } from "@/components/journal/use-prompt-library";
 import { extractPlainText, type RichTextNode } from "@/lib/entry-text";
 import FormatChrome from "@/components/journal/FormatChrome";
+import LinkComposer from "@/components/journal/LinkComposer";
 import { applyBlockStyle, currentTextStyle } from "@/components/journal/format-commands";
+import {
+  linkSelectionOnPaste,
+  openLinkOnModifiedClick,
+  replaceRangeWithLink,
+} from "@/components/journal/link-format";
 import {
   browserHandlesCaretScroll,
   placePopover,
@@ -75,7 +81,7 @@ function revalidateEntryList() {
 type SlashMenuState = SlashMatch &
   PopoverPlace & {
     index: number;
-    mode: "commands" | "prompts" | "compose";
+    mode: "commands" | "prompts" | "compose" | "link";
     promptFilter: string;
   };
 
@@ -84,7 +90,8 @@ function slashPosition(
   pos: number,
   mode: SlashMenuState["mode"]
 ) {
-  return placePopover(editor.view, pos, mode === "commands" ? 200 : 320);
+  const width = mode === "prompts" || mode === "compose" ? 320 : mode === "link" ? 260 : 200;
+  return placePopover(editor.view, pos, width);
 }
 
 const EntryCard = forwardRef<
@@ -294,6 +301,16 @@ const EntryCard = forwardRef<
         listItem: false,
         blockquote: false,
         underline: false,
+        link: {
+          openOnClick: false,
+          autolink: true,
+          linkOnPaste: true,
+          defaultProtocol: "https",
+          HTMLAttributes: {
+            rel: "noopener noreferrer nofollow",
+            target: "_blank",
+          },
+        },
       }),
       ListItem,
       BulletList,
@@ -324,6 +341,12 @@ const EntryCard = forwardRef<
         // On a phone, scrolling here fights Safari: each key pans the page,
         // and a drag with text selected gets pulled back to where it started.
         return browserHandlesCaretScroll();
+      },
+      handlePaste(view, event) {
+        return linkSelectionOnPaste(view, event);
+      },
+      handleClick(view, _pos, event) {
+        return openLinkOnModifiedClick(view, event);
       },
     },
     onUpdate: () => {
@@ -362,8 +385,11 @@ const EntryCard = forwardRef<
     if (!editor) return;
     const syncFocus = () => {
       const dom = editor.view.dom;
+      const active = document.activeElement;
       const domFocused =
-        document.activeElement === dom || dom.contains(document.activeElement);
+        active === dom ||
+        dom.contains(active) ||
+        (active instanceof Element && !!active.closest("[data-format-chrome]"));
       setEditorFocused(editor.isFocused || domFocused);
     };
     editor.on("focus", syncFocus);
@@ -386,6 +412,19 @@ const EntryCard = forwardRef<
 
   const applySlash = (match: SlashMatch, value: string) => {
     if (!editor) return;
+    if (value === "link") {
+      const current = slashMenuRef.current;
+      const next: SlashMenuState = {
+        ...(current ?? { top: 8, left: 8, maxHeight: 240 }),
+        ...match,
+        index: 0,
+        mode: "link",
+        promptFilter: "",
+      };
+      slashMenuRef.current = next;
+      setSlashMenu(next);
+      return;
+    }
     if (value === "prompt") {
       const current = slashMenuRef.current;
       const next: SlashMenuState = {
@@ -478,6 +517,7 @@ const EntryCard = forwardRef<
   slashControllerRef.current = {
     onEnter: () => {
       const menu = slashMenuRef.current;
+      if (menu?.mode === "link") return true;
       if (menu?.mode === "compose") {
         submitPromptDraft();
         return true;
@@ -497,6 +537,7 @@ const EntryCard = forwardRef<
     },
     onArrow: (delta) => {
       const menu = slashMenuRef.current;
+      if (menu?.mode === "link") return true;
       const match = activeSlash();
       if (!match || !menu) return false;
       const count =
@@ -512,6 +553,10 @@ const EntryCard = forwardRef<
     },
     onEscape: () => {
       const menu = slashMenuRef.current;
+      if (menu?.mode === "link") {
+        closeSlash();
+        return true;
+      }
       if (menu?.mode === "compose") {
         const next = { ...menu, mode: "prompts" as const };
         slashMenuRef.current = next;
@@ -534,6 +579,7 @@ const EntryCard = forwardRef<
     },
     onBackspace: () => {
       const menu = slashMenuRef.current;
+      if (menu?.mode === "link") return true;
       if (!menu || menu.mode === "commands") return false;
       if (menu.mode === "compose") {
         setDraft((value) => value.slice(0, -1));
@@ -552,6 +598,7 @@ const EntryCard = forwardRef<
     },
     onText: (text) => {
       const menu = slashMenuRef.current;
+      if (menu?.mode === "link") return true;
       if (!menu || menu.mode === "commands") return false;
       if (menu.mode === "compose") {
         setDraft((value) => value + text);
@@ -594,6 +641,33 @@ const EntryCard = forwardRef<
         !extractPlainText(editor.getJSON() as RichTextNode),
         currentTextStyle(editor)
       ) && <EmptyEntryHint editor={editor} />}
+      {slashMenu?.mode === "link" && (
+        <div
+          className="absolute z-40 w-64 overflow-y-auto rounded-md border border-black/10 bg-white p-2 shadow-md dark:border-white/10 dark:bg-[#2a2a28]"
+          style={{
+            top: slashMenu.top,
+            bottom: slashMenu.bottom,
+            left: slashMenu.left,
+            maxHeight: slashMenu.maxHeight,
+          }}
+        >
+          <p className="px-1 pb-1 text-xs text-[#8a847a]">Link</p>
+          <LinkComposer
+            submitLabel="Insert"
+            onSubmit={(raw) => {
+              const match = slashMenuRef.current;
+              if (!match) return false;
+              const inserted = replaceRangeWithLink(editor, match, raw);
+              if (inserted) closeSlash();
+              return inserted;
+            }}
+            onCancel={() => {
+              closeSlash();
+              editor.commands.focus();
+            }}
+          />
+        </div>
+      )}
       {slashMenu?.mode === "commands" && (
         <SlashMenu
           query={slashMenu.query}

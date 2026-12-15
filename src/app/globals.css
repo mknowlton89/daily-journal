@@ -300,6 +300,13 @@ html {
     }
   }
 
+  a {
+    color: #9a7340;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+  }
+
   pre {
     margin: 0.45rem 0;
     padding: 0.6rem 0.8rem;
@@ -316,6 +323,10 @@ html {
       padding: 0;
     }
   }
+}
+
+.dark .tiptap a {
+  color: #d4b483;
 }
 
 .dark .tiptap pre {
