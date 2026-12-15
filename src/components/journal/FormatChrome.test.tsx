@@ -132,4 +132,41 @@ describe("FormatChrome", () => {
     expect(view.editor.isActive("heading", { level: 1 })).toBe(true);
     view.destroy();
   });
+
+  it("links the selection from the format panel", () => {
+    const view = mount(true);
+    act(() => {
+      view.editor.commands.setTextSelection({ from: 1, to: 6 });
+    });
+    const format = document.querySelector('[aria-label="Formatting"]');
+    if (!(format instanceof HTMLButtonElement)) throw new Error("missing Format");
+    act(() => {
+      format.click();
+    });
+
+    const link = document.querySelector('[aria-label="Link"]');
+    if (!(link instanceof HTMLButtonElement)) throw new Error("missing Link");
+    act(() => {
+      link.click();
+    });
+
+    const input = document.querySelector('[aria-label="Link URL"]');
+    if (!(input instanceof HTMLInputElement)) throw new Error("missing link field");
+    const value = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
+    const form = input.closest("form");
+    if (!(form instanceof HTMLFormElement)) throw new Error("missing link form");
+    act(() => {
+      value?.set?.call(input, "https://example.com/notes");
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    act(() => {
+      form.requestSubmit();
+    });
+
+    expect(view.editor.getText()).toBe("Hello journal text");
+    expect(view.editor.isActive("link")).toBe(true);
+    expect(view.editor.getAttributes("link").href).toBe("https://example.com/notes");
+    expect(document.querySelector('[aria-label="Link URL"]')).toBeNull();
+    view.destroy();
+  });
 });

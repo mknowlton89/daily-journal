@@ -5,6 +5,11 @@ import type { Editor } from "@tiptap/core";
 import { CheckIcon, ChevronDownIcon } from "lucide-react";
 import { placePopover } from "@/lib/caret-anchor";
 import { cn } from "@/lib/utils";
+import LinkComposer from "./LinkComposer";
+import {
+  applyLinkToSelection,
+  removeLink,
+} from "./link-format";
 import {
   TEXT_STYLES,
   applyBlockStyle,
@@ -36,13 +41,17 @@ export default function FormatChrome({
   suppressed?: boolean;
 }) {
   const [panelOpen, setPanelOpen] = useState(false);
+  const [linkOpen, setLinkOpen] = useState(false);
   const [, setFrame] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
   const selectionEmpty = editor.state.selection.empty;
 
   useEffect(() => {
     const refresh = () => {
-      if (editor.state.selection.empty) setPanelOpen(false);
+      if (editor.state.selection.empty) {
+        setPanelOpen(false);
+        setLinkOpen(false);
+      }
       setFrame((frame) => frame + 1);
     };
     editor.on("selectionUpdate", refresh);
@@ -58,7 +67,10 @@ export default function FormatChrome({
   useEffect(() => {
     if (!focused) return;
     const onPointerDown = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setPanelOpen(false);
+      if (!rootRef.current?.contains(event.target as Node)) {
+        setPanelOpen(false);
+        setLinkOpen(false);
+      }
     };
     const onKeyDown = (event: KeyboardEvent) => {
       const shortcut =
@@ -70,9 +82,21 @@ export default function FormatChrome({
         setPanelOpen(true);
         return;
       }
+      const linkShortcut =
+        (event.metaKey || event.ctrlKey) &&
+        !event.shiftKey &&
+        !event.altKey &&
+        event.key.toLowerCase() === "k";
+      if (linkShortcut && !editor.state.selection.empty) {
+        event.preventDefault();
+        setPanelOpen(true);
+        setLinkOpen(true);
+        return;
+      }
       if (event.key !== "Escape" || !panelOpen) return;
       event.preventDefault();
       setPanelOpen(false);
+      setLinkOpen(false);
       editor.commands.focus();
     };
     document.addEventListener("pointerdown", onPointerDown);
@@ -86,7 +110,8 @@ export default function FormatChrome({
   if (!focused || suppressed || selectionEmpty) return null;
 
   const style = currentTextStyle(editor);
-  const placement = selectionPlacement(editor, panelOpen);
+  const menuWidth = !panelOpen ? 112 : linkOpen ? 240 : 208;
+  const placement = selectionPlacement(editor, menuWidth);
 
   return (
     <div
@@ -104,8 +129,12 @@ export default function FormatChrome({
         <FormatPanel
           editor={editor}
           style={style}
+          linkOpen={linkOpen}
+          onToggleLink={() => setLinkOpen((open) => !open)}
+          onCloseLink={() => setLinkOpen(false)}
           onClose={() => {
             setPanelOpen(false);
+            setLinkOpen(false);
             editor.commands.focus();
           }}
         />
@@ -133,20 +162,68 @@ export default function FormatChrome({
 function FormatPanel({
   editor,
   style,
+  linkOpen,
+  onToggleLink,
+  onCloseLink,
   onClose,
 }: {
   editor: Editor;
   style: string;
+  linkOpen: boolean;
+  onToggleLink: () => void;
+  onCloseLink: () => void;
   onClose: () => void;
 }) {
+  const linked = editor.isActive("link");
+  const currentHref = linked ? String(editor.getAttributes("link").href ?? "") : "";
+
   return (
     <div
       role="region"
       aria-label="Formatting"
-      className={cn(surfaceClass, "w-52 rounded-xl p-1")}
+      className={cn(surfaceClass, linkOpen ? "w-60" : "w-52", "rounded-xl p-1")}
     >
       <BlockTypeList editor={editor} style={style} onPick={onClose} />
       <div className="mx-2 my-1 h-px bg-black/10 dark:bg-white/15" />
+      <button
+        type="button"
+        aria-label="Link"
+        aria-expanded={linkOpen}
+        aria-pressed={linked}
+        onPointerDown={keepFocus}
+        onClick={onToggleLink}
+        className={cn(
+          "flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-sm hover:bg-black/5 dark:hover:bg-white/10",
+          linked && "bg-black/5 dark:bg-white/10"
+        )}
+      >
+        <CheckIcon className={cn("size-4", linked ? "opacity-100" : "opacity-0")} />
+        Link
+      </button>
+      {linkOpen && (
+        <LinkComposer
+          key={currentHref}
+          initialValue={currentHref}
+          submitLabel="Apply"
+          onSubmit={(raw) => {
+            const applied = applyLinkToSelection(editor, raw);
+            if (applied) onCloseLink();
+            return applied;
+          }}
+          onRemove={
+            linked
+              ? () => {
+                  removeLink(editor);
+                  onCloseLink();
+                }
+              : undefined
+          }
+          onCancel={() => {
+            onCloseLink();
+            editor.commands.focus();
+          }}
+        />
+      )}
       <div className="flex items-center justify-between px-1">
         {MARKS.map((item) => (
           <MarkButton key={item.mark} editor={editor} {...item} />
@@ -226,7 +303,7 @@ function MarkButton({
   );
 }
 
-function selectionPlacement(editor: Editor, panelOpen: boolean) {
+function selectionPlacement(editor: Editor, menuWidth: number) {
   try {
     const start = editor.view.coordsAtPos(editor.state.selection.from);
     const end = editor.view.coordsAtPos(editor.state.selection.to);
@@ -240,7 +317,7 @@ function selectionPlacement(editor: Editor, panelOpen: boolean) {
         }),
       },
       0,
-      panelOpen ? 208 : 112
+      menuWidth
     );
   } catch {
     return { top: 8, left: 8, maxHeight: 240 };

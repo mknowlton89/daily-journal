@@ -13,7 +13,7 @@ function isRecord(value: unknown): value is JsonRecord {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
-function isSafeHref(value: string) {
+export function isSafeHref(value: string) {
   if (!value || value !== value.trim()) return false;
   if (/[\u0000-\u001F\u007F]/.test(value)) return false;
   return SAFE_HREF.test(value);

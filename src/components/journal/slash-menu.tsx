@@ -24,6 +24,12 @@ export const SLASH_COMMANDS: SlashCommand[] = [
   { value: "bulletList", label: "Bullet List", keywords: "bullet list ul" },
   { value: "codeBlock", label: "Code Block", keywords: "code codeblock" },
   {
+    value: "link",
+    label: "Link",
+    description: "Insert a link",
+    keywords: "link url href hyperlink web",
+  },
+  {
     value: "prompt",
     label: "Prompt",
     description: "Insert a writing prompt",
