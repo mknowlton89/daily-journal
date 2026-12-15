@@ -245,7 +245,7 @@ export default function EntriesIndex() {
                           />
                         )}
                         <div className="w-12 shrink-0 text-center">
-                          <div className="font-journal text-4xl leading-none">
+                          <div className="font-journal text-4xl leading-none [text-box-edge:cap] [text-box-trim:trim-start]">
                             {parseEntryDateKey(entry.entryDate).getDate()}
                           </div>
                           <div
@@ -254,7 +254,7 @@ export default function EntriesIndex() {
                             {formatWeekday(entry.entryDate)}
                           </div>
                         </div>
-                        <p className="pt-1 text-[15px] leading-relaxed">
+                        <p className="text-[15px] leading-relaxed [text-box-edge:cap] [text-box-trim:trim-start]">
                           <HighlightedText text={entry.preview} query={deferred} />
                         </p>
                       </>
