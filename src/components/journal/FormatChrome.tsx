@@ -2,9 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Editor } from "@tiptap/core";
+import { NodeSelection, type Selection } from "@tiptap/pm/state";
 import { CheckIcon, ChevronDownIcon } from "lucide-react";
 import { placePopover } from "@/lib/caret-anchor";
 import { cn } from "@/lib/utils";
+import { JOURNAL_PROMPT } from "./journal-prompt";
 import LinkComposer from "./LinkComposer";
 import {
   applyLinkToSelection,
@@ -31,6 +33,15 @@ function keepFocus(event: { preventDefault: () => void }) {
   event.preventDefault();
 }
 
+/** A selected writing prompt is not text, so the format pill stays hidden. */
+export function selectionShowsFormat(selection: Selection) {
+  if (selection.empty) return false;
+  if (selection instanceof NodeSelection && selection.node.type.name === JOURNAL_PROMPT) {
+    return false;
+  }
+  return true;
+}
+
 export default function FormatChrome({
   editor,
   focused,
@@ -44,11 +55,11 @@ export default function FormatChrome({
   const [linkOpen, setLinkOpen] = useState(false);
   const [, setFrame] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
-  const selectionEmpty = editor.state.selection.empty;
+  const hideFormat = !selectionShowsFormat(editor.state.selection);
 
   useEffect(() => {
     const refresh = () => {
-      if (editor.state.selection.empty) {
+      if (!selectionShowsFormat(editor.state.selection)) {
         setPanelOpen(false);
         setLinkOpen(false);
       }
@@ -77,7 +88,7 @@ export default function FormatChrome({
         (event.metaKey || event.ctrlKey) &&
         event.shiftKey &&
         event.key.toLowerCase() === "f";
-      if (shortcut && !editor.state.selection.empty) {
+      if (shortcut && selectionShowsFormat(editor.state.selection)) {
         event.preventDefault();
         setPanelOpen(true);
         return;
@@ -87,7 +98,7 @@ export default function FormatChrome({
         !event.shiftKey &&
         !event.altKey &&
         event.key.toLowerCase() === "k";
-      if (linkShortcut && !editor.state.selection.empty) {
+      if (linkShortcut && selectionShowsFormat(editor.state.selection)) {
         event.preventDefault();
         setPanelOpen(true);
         setLinkOpen(true);
@@ -107,7 +118,7 @@ export default function FormatChrome({
     };
   }, [focused, panelOpen, editor]);
 
-  if (!focused || suppressed || selectionEmpty) return null;
+  if (!focused || suppressed || hideFormat) return null;
 
   const style = currentTextStyle(editor);
   const menuWidth = !panelOpen ? 112 : linkOpen ? 240 : 208;

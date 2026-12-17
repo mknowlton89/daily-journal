@@ -293,7 +293,7 @@ function JournalPromptView({ node, updateAttributes, editor, getPos }: NodeViewP
             data-prompt-picker=""
             tabIndex={-1}
             className={cn(
-              "absolute left-0 z-40 w-80 outline-none",
+              "absolute left-0 z-40 max-h-[min(28rem,70dvh)] w-[min(28rem,calc(100vw-3rem))] overflow-y-auto outline-none",
               above ? "bottom-full mb-1" : "top-full mt-1"
             )}
             onKeyDown={onPickerKeyDown}

@@ -52,6 +52,7 @@ import {
 import {
   browserHandlesCaretScroll,
   placePopover,
+  placePromptMenu,
   resetKeyboardOverlap,
   syncKeyboardOverlap,
   type PopoverPlace,
@@ -90,7 +91,8 @@ function slashPosition(
   pos: number,
   mode: SlashMenuState["mode"]
 ) {
-  const width = mode === "prompts" || mode === "compose" ? 320 : mode === "link" ? 260 : 200;
+  if (mode === "prompts" || mode === "compose") return placePromptMenu(editor.view, pos);
+  const width = mode === "link" ? 260 : 200;
   return placePopover(editor.view, pos, width);
 }
 
@@ -240,7 +242,8 @@ const EntryCard = forwardRef<
         previous.top === next.top &&
         previous.bottom === next.bottom &&
         previous.left === next.left &&
-        previous.maxHeight === next.maxHeight
+        previous.maxHeight === next.maxHeight &&
+        previous.width === next.width
       ) {
         return;
       }
@@ -272,7 +275,8 @@ const EntryCard = forwardRef<
       previous.top === next.top &&
       previous.bottom === next.bottom &&
       previous.left === next.left &&
-      previous.maxHeight === next.maxHeight
+      previous.maxHeight === next.maxHeight &&
+      previous.width === next.width
     ) {
       return;
     }
@@ -426,9 +430,14 @@ const EntryCard = forwardRef<
       return;
     }
     if (value === "prompt") {
-      const current = slashMenuRef.current;
+      let position: PopoverPlace = { top: 8, left: 8, maxHeight: 360, width: 448 };
+      try {
+        position = slashPosition(editor, match.to, "prompts");
+      } catch {
+        position = { top: 8, left: 8, maxHeight: 360, width: 448 };
+      }
       const next: SlashMenuState = {
-        ...(current ?? { top: 8, left: 8, maxHeight: 240 }),
+        ...position,
         ...match,
         index: 0,
         mode: "prompts",
@@ -697,6 +706,7 @@ const EntryCard = forwardRef<
             bottom: slashMenu.bottom,
             left: slashMenu.left,
             maxHeight: slashMenu.maxHeight,
+            width: slashMenu.width,
           }}
         >
           <PromptMenu

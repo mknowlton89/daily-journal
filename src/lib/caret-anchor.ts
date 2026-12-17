@@ -6,6 +6,7 @@ export type PopoverPlace = {
   maxHeight: number;
   top?: number;
   bottom?: number;
+  width?: number;
 };
 
 
@@ -54,6 +55,63 @@ export function anchorToCaret({
     left,
     maxHeight: Math.max(48, Math.round(roomBelow)),
     top: Math.round(caretBottom - rootTop + gap),
+  };
+}
+
+const PROMPT_MENU_PREFERRED = 360;
+const PROMPT_MENU_CAP = 480;
+
+/**
+ * Prompt lists need enough room to show several questions. A phone keyboard
+ * often leaves only a short gap under the caret, so the menu uses whichever
+ * side fits, and covers the visible page when neither side is tall enough.
+ */
+export function promptMenuAnchor({
+  caretTop,
+  caretBottom,
+  rootTop,
+  rootWidth,
+  rootHeight,
+  visibleTop,
+  visibleBottom,
+}: {
+  caretTop: number;
+  caretBottom: number;
+  rootTop: number;
+  rootWidth: number;
+  rootHeight: number;
+  visibleTop: number;
+  visibleBottom: number;
+}): PopoverPlace {
+  const gap = 8;
+  const width = Math.min(448, Math.max(240, Math.round(rootWidth - gap * 2)));
+  const left = gap;
+  const roomBelow = visibleBottom - caretBottom - gap;
+  const roomAbove = caretTop - visibleTop - gap;
+
+  if (roomBelow >= PROMPT_MENU_PREFERRED) {
+    return {
+      left,
+      width,
+      maxHeight: Math.round(Math.min(roomBelow, PROMPT_MENU_CAP)),
+      top: Math.round(caretBottom - rootTop + gap),
+    };
+  }
+
+  if (roomAbove >= PROMPT_MENU_PREFERRED && roomAbove > roomBelow) {
+    return {
+      left,
+      width,
+      maxHeight: Math.round(Math.min(roomAbove, PROMPT_MENU_CAP)),
+      bottom: Math.round(rootHeight - (caretTop - rootTop) + gap),
+    };
+  }
+
+  return {
+    left,
+    width,
+    maxHeight: Math.max(160, Math.round(visibleBottom - visibleTop)),
+    top: Math.round(visibleTop - rootTop),
   };
 }
 
@@ -132,6 +190,26 @@ export function placePopover(
     rootWidth: rootRect.width,
     rootHeight: rootRect.height,
     menuWidth,
+    visibleTop: band.top,
+    visibleBottom: band.bottom,
+  });
+}
+
+export function placePromptMenu(
+  view: Pick<CaretView, "dom" | "coordsAtPos">,
+  pos: number
+): PopoverPlace {
+  const root = view.dom.closest(".journal-editor");
+  if (!(root instanceof HTMLElement)) return { top: 8, left: 8, maxHeight: 360, width: 448 };
+  const rootRect = root.getBoundingClientRect();
+  const coords = view.coordsAtPos(pos);
+  const band = visibleBand();
+  return promptMenuAnchor({
+    caretTop: coords.top,
+    caretBottom: coords.bottom,
+    rootTop: rootRect.top,
+    rootWidth: rootRect.width,
+    rootHeight: rootRect.height,
     visibleTop: band.top,
     visibleBottom: band.bottom,
   });

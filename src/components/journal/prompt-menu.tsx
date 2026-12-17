@@ -64,7 +64,7 @@ export function PromptMenu({
     <div
       role={composing ? "dialog" : "listbox"}
       aria-label={label}
-      className="w-80 rounded-lg border border-black/10 bg-[#f7f4ee] p-1.5 text-[#1c1916] shadow-lg dark:border-white/10 dark:bg-[#2a2a28] dark:text-[#f3efe6]"
+      className="w-full rounded-lg border border-black/10 bg-[#f7f4ee] p-1.5 text-[#1c1916] shadow-lg dark:border-white/10 dark:bg-[#2a2a28] dark:text-[#f3efe6]"
     >
       {composing ? (
         <PromptComposer
@@ -90,7 +90,7 @@ export function PromptMenu({
             </PickerButton>
           )}
           <div className="my-1 border-t border-black/10 dark:border-white/10" />
-          <div className="max-h-64 overflow-y-auto">
+          <div>
             <PromptSection
               title="Favorites"
               icon
@@ -199,7 +199,9 @@ function PromptSection({
             {currentText === prompt.text && (
               <Check className="size-4 shrink-0 text-[#9a7340]" aria-label="Current prompt" />
             )}
-            <span className="min-w-0 flex-1 truncate text-left text-sm">{prompt.text}</span>
+            <span className="min-w-0 flex-1 line-clamp-2 text-left text-sm leading-snug">
+              {prompt.text}
+            </span>
             {prompt.source === "saved" && (
               <span className="shrink-0 text-[10px] uppercase tracking-wide text-[#8a847a]">
                 Yours

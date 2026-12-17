@@ -136,4 +136,58 @@ describe("link format", () => {
     expect(opened).toEqual([]);
     editor.destroy();
   });
+
+  it("does not open the link when the click is on the same line but not on the link", () => {
+    const editor = journalEditor("Hello journal");
+    editor.commands.setTextSelection({ from: 1, to: 6 });
+    editor.chain().setLink({ href: "https://example.com/notes" }).run();
+    const paragraph = editor.view.dom.querySelector("p");
+    if (!(paragraph instanceof HTMLParagraphElement)) throw new Error("missing paragraph");
+
+    const opened: string[] = [];
+    const original = window.open;
+    window.open = ((url?: string | URL) => {
+      opened.push(String(url));
+      return null;
+    }) as typeof window.open;
+
+    const event = new MouseEvent("click", { bubbles: true, button: 0, clientX: 240, clientY: 12 });
+    Object.defineProperty(event, "target", { value: paragraph });
+    const handled = editor.view.someProp("handleClick", (handler) =>
+      handler(editor.view, editor.state.doc.content.size - 1, event)
+    );
+
+    window.open = original;
+    expect(handled).not.toBe(true);
+    expect(opened).toEqual([]);
+    editor.destroy();
+  });
+
+  it("does not open the link when the pointer is beside the link text", () => {
+    const editor = journalEditor("Hello journal");
+    editor.commands.setTextSelection({ from: 1, to: 6 });
+    editor.chain().setLink({ href: "https://example.com/notes" }).run();
+    const anchor = editor.view.dom.querySelector("a");
+    if (!(anchor instanceof HTMLAnchorElement)) throw new Error("missing link");
+    anchor.getClientRects = () =>
+      [{ left: 8, top: 4, right: 72, bottom: 24, width: 64, height: 20, x: 8, y: 4, toJSON() {} }] as unknown as DOMRectList;
+
+    const opened: string[] = [];
+    const original = window.open;
+    window.open = ((url?: string | URL) => {
+      opened.push(String(url));
+      return null;
+    }) as typeof window.open;
+
+    const event = new MouseEvent("click", { bubbles: true, button: 0, clientX: 180, clientY: 14 });
+    Object.defineProperty(event, "target", { value: anchor });
+    const handled = editor.view.someProp("handleClick", (handler) =>
+      handler(editor.view, 4, event)
+    );
+
+    window.open = original;
+    expect(handled).not.toBe(true);
+    expect(opened).toEqual([]);
+    editor.destroy();
+  });
 });
