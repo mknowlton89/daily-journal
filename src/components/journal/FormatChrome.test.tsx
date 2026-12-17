@@ -1,11 +1,13 @@
 import { Editor } from "@tiptap/core";
 import Underline from "@tiptap/extension-underline";
 import { EditorContent, useEditor } from "@tiptap/react";
+import { NodeSelection } from "@tiptap/pm/state";
 import StarterKit from "@tiptap/starter-kit";
 import { act, createElement, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { describe, expect, it } from "vitest";
 import FormatChrome from "@/components/journal/FormatChrome";
+import { JournalPrompt } from "@/components/journal/journal-prompt";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -168,5 +170,56 @@ describe("FormatChrome", () => {
     expect(view.editor.getAttributes("link").href).toBe("https://example.com/notes");
     expect(document.querySelector('[aria-label="Link URL"]')).toBeNull();
     view.destroy();
+  });
+
+  it("stays hidden when a writing prompt is selected", () => {
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const root = createRoot(host);
+    let editor!: Editor;
+    function PromptHarness() {
+      const current = useEditor({
+        extensions: [StarterKit.configure({ underline: false }), Underline, JournalPrompt],
+        content: {
+          type: "doc",
+          content: [
+            { type: "journalPrompt", attrs: { text: "What are you noticing?" } },
+            { type: "paragraph", content: [{ type: "text", text: "Hello journal text" }] },
+          ],
+        },
+        immediatelyRender: true,
+        onCreate: ({ editor: created }) => {
+          editor = created;
+        },
+      });
+      useEffect(() => {
+        if (current) editor = current;
+      }, [current]);
+      if (!current) return null;
+      return createElement(
+        "div",
+        { className: "relative" },
+        createElement(EditorContent, { editor: current }),
+        createElement(FormatChrome, { editor: current, focused: true })
+      );
+    }
+    act(() => {
+      root.render(createElement(PromptHarness));
+    });
+    act(() => {
+      editor.view.dispatch(
+        editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, 0))
+      );
+    });
+    expect(chrome()).toBeNull();
+
+    act(() => {
+      editor.commands.setTextSelection({ from: 3, to: 8 });
+    });
+    expect(chrome()?.getAttribute("data-format-chrome")).toBe("pill");
+
+    act(() => root.unmount());
+    if (editor && !editor.isDestroyed) editor.destroy();
+    host.remove();
   });
 });

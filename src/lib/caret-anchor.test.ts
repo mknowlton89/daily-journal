@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { anchorToCaret, caretScrollDelta, keyboardInset } from "@/lib/caret-anchor";
+import { anchorToCaret, caretScrollDelta, keyboardInset, promptMenuAnchor } from "@/lib/caret-anchor";
 
 const root = { rootTop: 200, rootLeft: 16, rootWidth: 360, rootHeight: 900 };
 
@@ -61,6 +61,52 @@ describe("anchorToCaret", () => {
     });
     expect(place.top).toBe(12);
     expect(place.maxHeight).toBe(400 - 204 - 8);
+  });
+});
+
+describe("promptMenuAnchor", () => {
+  const frame = { rootTop: 180, rootWidth: 340, rootHeight: 900 };
+
+  it("keeps a tall gap under the caret and uses the editor width", () => {
+    const place = promptMenuAnchor({
+      caretTop: 220,
+      caretBottom: 244,
+      visibleTop: 52,
+      visibleBottom: 760,
+      ...frame,
+    });
+    expect(place.top).toBe(244 - frame.rootTop + 8);
+    expect(place.bottom).toBeUndefined();
+    expect(place.left).toBe(8);
+    expect(place.width).toBe(340 - 16);
+    expect(place.maxHeight).toBe(480);
+  });
+
+  it("opens above the caret when that side can hold the list", () => {
+    const place = promptMenuAnchor({
+      caretTop: 640,
+      caretBottom: 664,
+      visibleTop: 52,
+      visibleBottom: 720,
+      ...frame,
+    });
+    expect(place.top).toBeUndefined();
+    expect(place.bottom).toBe(frame.rootHeight - (640 - frame.rootTop) + 8);
+    expect(place.maxHeight).toBe(480);
+    expect(place.width).toBe(324);
+  });
+
+  it("covers the visible page when the keyboard leaves no tall side", () => {
+    const place = promptMenuAnchor({
+      caretTop: 280,
+      caretBottom: 304,
+      visibleTop: 52,
+      visibleBottom: 420,
+      ...frame,
+    });
+    expect(place.top).toBe(52 - frame.rootTop);
+    expect(place.maxHeight).toBe(420 - 52);
+    expect(place.width).toBe(324);
   });
 });
 

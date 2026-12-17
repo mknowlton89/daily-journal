@@ -66,24 +66,43 @@ export function linkSelectionOnPaste(view: EditorView, event: ClipboardEvent) {
   return true;
 }
 
-function hrefFromClick(view: EditorView, pos: number, event: MouseEvent) {
-  const target = event.target;
-  const element = target instanceof Element ? target : target instanceof Node ? target.parentElement : null;
-  const fromDom = element?.closest("a")?.getAttribute("href");
-  if (fromDom) return fromDom;
-
-  const doc = view.state.doc;
-  const clamped = Math.max(1, Math.min(pos, doc.content.size - 1));
-  const marks = doc.resolve(clamped).marks();
-  const previous = clamped > 1 ? doc.resolve(clamped - 1).marks() : [];
-  const href = [...marks, ...previous].find((mark) => mark.type.name === "link")?.attrs.href;
-  return typeof href === "string" ? href : null;
+function clickHitsBox(element: Element, event: MouseEvent) {
+  const rects = element.getClientRects();
+  if (rects.length === 0) return true;
+  let measurable = false;
+  for (const rect of rects) {
+    if (rect.width === 0 && rect.height === 0) continue;
+    measurable = true;
+    if (
+      event.clientX >= rect.left &&
+      event.clientX <= rect.right &&
+      event.clientY >= rect.top &&
+      event.clientY <= rect.bottom
+    ) {
+      return true;
+    }
+  }
+  // jsdom reports empty boxes. A real click on the anchor still counts.
+  return !measurable;
 }
 
-/** A plain click follows the link. Shift-click still selects the text. */
-export function openLinkOnClick(view: EditorView, pos: number, event: MouseEvent) {
+function anchorFromClick(view: EditorView, event: MouseEvent) {
+  const target = event.target;
+  const element =
+    target instanceof Element ? target : target instanceof Node ? target.parentElement : null;
+  const anchor = element?.closest("a");
+  if (!(anchor instanceof HTMLAnchorElement) || !view.dom.contains(anchor)) return null;
+  if (!clickHitsBox(anchor, event)) return null;
+  return anchor;
+}
+
+/**
+ * A plain click follows the link when it lands on the link text.
+ * Shift-click still selects the text. Clicks on the rest of the line do not.
+ */
+export function openLinkOnClick(view: EditorView, _pos: number, event: MouseEvent) {
   if (event.button !== 0 || event.shiftKey) return false;
-  const href = hrefFromClick(view, pos, event);
+  const href = anchorFromClick(view, event)?.getAttribute("href");
   if (!href || !isSafeHref(href)) return false;
   window.open(href, "_blank", "noopener,noreferrer");
   event.preventDefault();
