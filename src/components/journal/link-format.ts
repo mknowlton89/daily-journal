@@ -1,5 +1,6 @@
 import type { Editor } from "@tiptap/core";
 import type { EditorView } from "@tiptap/pm/view";
+import { isSafeHref } from "@/lib/entry-document";
 import { linkLabel, normalizeLinkHref } from "@/lib/link-href";
 
 const LINK_ATTRS = {
@@ -65,14 +66,25 @@ export function linkSelectionOnPaste(view: EditorView, event: ClipboardEvent) {
   return true;
 }
 
-export function openLinkOnModifiedClick(view: EditorView, event: MouseEvent) {
-  if (!(event.metaKey || event.ctrlKey) || event.button !== 0) return false;
+function hrefFromClick(view: EditorView, pos: number, event: MouseEvent) {
   const target = event.target;
-  if (!(target instanceof Element)) return false;
-  const anchor = target.closest("a");
-  if (!(anchor instanceof HTMLAnchorElement)) return false;
-  const href = anchor.getAttribute("href");
-  if (!href) return false;
+  const element = target instanceof Element ? target : target instanceof Node ? target.parentElement : null;
+  const fromDom = element?.closest("a")?.getAttribute("href");
+  if (fromDom) return fromDom;
+
+  const doc = view.state.doc;
+  const clamped = Math.max(1, Math.min(pos, doc.content.size - 1));
+  const marks = doc.resolve(clamped).marks();
+  const previous = clamped > 1 ? doc.resolve(clamped - 1).marks() : [];
+  const href = [...marks, ...previous].find((mark) => mark.type.name === "link")?.attrs.href;
+  return typeof href === "string" ? href : null;
+}
+
+/** A plain click follows the link. Shift-click still selects the text. */
+export function openLinkOnClick(view: EditorView, pos: number, event: MouseEvent) {
+  if (event.button !== 0 || event.shiftKey) return false;
+  const href = hrefFromClick(view, pos, event);
+  if (!href || !isSafeHref(href)) return false;
   window.open(href, "_blank", "noopener,noreferrer");
   event.preventDefault();
   return true;
