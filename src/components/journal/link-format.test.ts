@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { filterSlashCommands, readSlash } from "@/components/journal/slash-menu";
 import {
   linkSelectionOnPaste,
+  openLinkOnClick,
   replaceRangeWithLink,
 } from "@/components/journal/link-format";
 
@@ -22,6 +23,9 @@ function journalEditor(text: string) {
     editorProps: {
       handlePaste(view, event) {
         return linkSelectionOnPaste(view, event);
+      },
+      handleClick(view, pos, event) {
+        return openLinkOnClick(view, pos, event);
       },
     },
   });
@@ -77,6 +81,59 @@ describe("link format", () => {
     expect(editor.getText()).toBe("example.com/today");
     expect(editor.isActive("link")).toBe(true);
     expect(editor.getAttributes("link").href).toBe("https://example.com/today");
+    editor.destroy();
+  });
+
+  it("opens the link in a new tab when it is clicked", () => {
+    const editor = journalEditor("Hello journal");
+    editor.commands.setTextSelection({ from: 1, to: 6 });
+    editor.chain().setLink({ href: "https://example.com/notes" }).run();
+    const anchor = editor.view.dom.querySelector("a");
+    if (!(anchor instanceof HTMLAnchorElement)) throw new Error("missing link");
+
+    const opened: string[] = [];
+    const original = window.open;
+    window.open = ((url?: string | URL) => {
+      opened.push(String(url));
+      return null;
+    }) as typeof window.open;
+
+    const event = new MouseEvent("click", { bubbles: true, button: 0 });
+    Object.defineProperty(event, "target", { value: anchor });
+    const handled = editor.view.someProp("handleClick", (handler) =>
+      handler(editor.view, 2, event)
+    );
+
+    window.open = original;
+    expect(handled).toBe(true);
+    expect(opened).toEqual(["https://example.com/notes"]);
+    expect(editor.getText()).toBe("Hello journal");
+    editor.destroy();
+  });
+
+  it("leaves the link in place on shift-click so the text can be selected", () => {
+    const editor = journalEditor("Hello journal");
+    editor.commands.setTextSelection({ from: 1, to: 6 });
+    editor.chain().setLink({ href: "https://example.com/notes" }).run();
+    const anchor = editor.view.dom.querySelector("a");
+    if (!(anchor instanceof HTMLAnchorElement)) throw new Error("missing link");
+
+    const opened: string[] = [];
+    const original = window.open;
+    window.open = ((url?: string | URL) => {
+      opened.push(String(url));
+      return null;
+    }) as typeof window.open;
+
+    const event = new MouseEvent("click", { bubbles: true, button: 0, shiftKey: true });
+    Object.defineProperty(event, "target", { value: anchor });
+    const handled = editor.view.someProp("handleClick", (handler) =>
+      handler(editor.view, 2, event)
+    );
+
+    window.open = original;
+    expect(handled).not.toBe(true);
+    expect(opened).toEqual([]);
     editor.destroy();
   });
 });

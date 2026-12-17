@@ -46,7 +46,7 @@ import LinkComposer from "@/components/journal/LinkComposer";
 import { applyBlockStyle, currentTextStyle } from "@/components/journal/format-commands";
 import {
   linkSelectionOnPaste,
-  openLinkOnModifiedClick,
+  openLinkOnClick,
   replaceRangeWithLink,
 } from "@/components/journal/link-format";
 import {
@@ -345,8 +345,8 @@ const EntryCard = forwardRef<
       handlePaste(view, event) {
         return linkSelectionOnPaste(view, event);
       },
-      handleClick(view, _pos, event) {
-        return openLinkOnModifiedClick(view, event);
+      handleClick(view, pos, event) {
+        return openLinkOnClick(view, pos, event);
       },
     },
     onUpdate: () => {
